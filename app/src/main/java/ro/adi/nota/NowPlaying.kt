@@ -374,7 +374,7 @@ private fun PlayerTopBar(
                 Icon(Icons.AutoMirrored.Rounded.QueueMusic, "Coada de redare")
             }
         } else TransmitButton()
-        PlayerMenu(onAddToPlaylist, onFormat, lyricsOn, onLyrics)
+        PlayerMenu(onAddToPlaylist, onFormat)
     }
 }
 
@@ -536,18 +536,11 @@ private fun VinylDisc(now: NowPlayingState, side: Dp) {
 }
 
 @Composable
-private fun PlayerMenu(onAddToPlaylist: () -> Unit, onFormat: () -> Unit, lyricsOn: Boolean, onLyrics: () -> Unit) {
+private fun PlayerMenu(onAddToPlaylist: () -> Unit, onFormat: () -> Unit) {
     var open by remember { mutableStateOf(false) }
     Box {
         IconButton(onClick = { open = true }) { Icon(Icons.Rounded.MoreVert, "Opțiuni de redare") }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            DropdownMenuItem(
-                text = { Text(if (lyricsOn) "Ascunde versurile" else "Versuri") },
-                onClick = {
-                    open = false
-                    onLyrics()
-                },
-            )
             DropdownMenuItem(
                 text = { Text("Adaugă în listă") },
                 onClick = {
@@ -757,7 +750,7 @@ private fun PlayerModePill(lyricsOn: Boolean, onSelect: (Boolean) -> Unit) {
         shape = CircleShape,
         color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.6f),
     ) {
-        Row(Modifier.padding(4.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+        Row(Modifier.padding(3.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
             listOf(false to Icons.Rounded.Headphones, true to Icons.Rounded.Lyrics).forEach { (isLyrics, icon) ->
                 val selected = lyricsOn == isLyrics
                 val container by androidx.compose.animation.animateColorAsState(
@@ -765,13 +758,14 @@ private fun PlayerModePill(lyricsOn: Boolean, onSelect: (Boolean) -> Unit) {
                     label = "modeBackground",
                 )
                 Box(
-                    Modifier.size(width = 60.dp, height = 40.dp).clip(CircleShape).background(container)
+                    Modifier.size(width = 48.dp, height = 32.dp).clip(CircleShape).background(container)
                         .clickable { onSelect(isLyrics) },
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
                         icon,
                         if (isLyrics) "Versuri" else "Coperta",
+                        Modifier.size(20.dp),
                         tint = if (selected) MaterialTheme.colorScheme.onSecondaryContainer
                         else MaterialTheme.colorScheme.onSurfaceVariant,
                     )
