@@ -106,6 +106,7 @@ fun LibraryTabs(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp).animateContentSize(),
             shape = RoundedCornerShape(32.dp),
             color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.6f),
+            contentColor = MaterialTheme.colorScheme.onSurface,
         ) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = { onShuffle(sorted) }, enabled = sorted.isNotEmpty()) {

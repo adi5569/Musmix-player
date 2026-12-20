@@ -66,7 +66,7 @@ object ArtistInfo {
 
     suspend fun fetch(raw: String): ArtistBio? {
         val name = primary(raw)
-        if (name.isBlank() || name.equals("<unknown>", true) || name.equals("necunoscut", true)) return null
+        if (name.isBlank() || name.equals("<unknown>", true) || name.contains("necunoscut", true) || name.contains("unknown", true)) return null
         val key = norm(name)
         if (cache.containsKey(key)) return cache[key]
         val langs = if (Locale.getDefault().language == "ro") listOf("ro", "en") else listOf("en")
@@ -150,15 +150,15 @@ fun ArtistInfoSheet(artist: String, onDismiss: () -> Unit) {
                     "Nu am găsit informații despre acest artist (sau nu ești conectat la internet).",
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                else -> {
-                    Text(bio!!.summary, style = MaterialTheme.typography.bodyMedium)
+                else -> bio?.let { info ->
+                    Text(info.summary, style = MaterialTheme.typography.bodyMedium)
                     Text(
                         "Sursa: Wikipedia (CC BY-SA)",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     TextButton(onClick = {
-                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(bio!!.pageUrl)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(info.pageUrl)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                     }) { Text("Deschide pe Wikipedia") }
                 }
             }

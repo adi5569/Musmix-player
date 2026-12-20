@@ -149,6 +149,7 @@ private fun LyricsNotFound(now: NowPlayingState, uri: String, onClose: () -> Uni
         Modifier.fillMaxWidth().padding(horizontal = 8.dp),
         shape = MaterialTheme.shapes.extraLarge,
         color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.85f),
+        contentColor = MaterialTheme.colorScheme.onSurface,
     ) {
         Column(
             Modifier.padding(24.dp),

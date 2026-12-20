@@ -749,6 +749,7 @@ private fun PlayerModePill(lyricsOn: Boolean, onSelect: (Boolean) -> Unit) {
     Surface(
         shape = CircleShape,
         color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.6f),
+        contentColor = MaterialTheme.colorScheme.onSurface,
     ) {
         Row(Modifier.padding(3.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
             listOf(false to Icons.Rounded.Headphones, true to Icons.Rounded.Lyrics).forEach { (isLyrics, icon) ->
