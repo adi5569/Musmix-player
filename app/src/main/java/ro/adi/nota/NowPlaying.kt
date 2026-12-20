@@ -105,6 +105,8 @@ import androidx.compose.animation.core.tween
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.foundation.background
+import androidx.compose.material.icons.rounded.Headphones
+import androidx.compose.material.icons.rounded.Lyrics
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.blur
@@ -360,12 +362,13 @@ private fun PlayerTopBar(
         IconButton(onClick = onClose) { Icon(Icons.Rounded.KeyboardArrowDown, "Închide") }
         // În portret coada se deschide din panoul de jos, deci butonul ei dispare, iar Transmite ia locul lui.
         if (queueButton) TransmitButton() else Spacer(Modifier.width(48.dp))
-        Text(
-            title,
-            style = MaterialTheme.typography.titleMedium,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.weight(1f),
-        )
+        Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+            if (title == "Se redă") {
+                PlayerModePill(lyricsOn) { wantLyrics -> if (wantLyrics != lyricsOn) onLyrics() }
+            } else {
+                Text(title, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
+            }
+        }
         if (queueButton) {
             IconToggleButton(checked = queueOpen, onCheckedChange = onQueue) {
                 Icon(Icons.AutoMirrored.Rounded.QueueMusic, "Coada de redare")
@@ -741,6 +744,38 @@ private fun Controls(now: NowPlayingState, player: Player) {
                     if (now.repeat == Player.REPEAT_MODE_ONE) Icons.Rounded.RepeatOne else Icons.Rounded.Repeat,
                     "Repetare",
                 )
+            }
+        }
+    }
+}
+
+
+/** Pastila cu două moduri: coperta (căști) sau versurile. */
+@Composable
+private fun PlayerModePill(lyricsOn: Boolean, onSelect: (Boolean) -> Unit) {
+    Surface(
+        shape = CircleShape,
+        color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.6f),
+    ) {
+        Row(Modifier.padding(4.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+            listOf(false to Icons.Rounded.Headphones, true to Icons.Rounded.Lyrics).forEach { (isLyrics, icon) ->
+                val selected = lyricsOn == isLyrics
+                val container by androidx.compose.animation.animateColorAsState(
+                    if (selected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent,
+                    label = "modeBackground",
+                )
+                Box(
+                    Modifier.size(width = 60.dp, height = 40.dp).clip(CircleShape).background(container)
+                        .clickable { onSelect(isLyrics) },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        icon,
+                        if (isLyrics) "Versuri" else "Coperta",
+                        tint = if (selected) MaterialTheme.colorScheme.onSecondaryContainer
+                        else MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
         }
     }
