@@ -1,13 +1,5 @@
-## Ce e nou în 3.0
-- **Iconițe și texte corectate în tema întunecată**: butoanele din pastila bibliotecii și textele din ecranele noi se văd acum bine în ambele teme
-- **Pastilă compactă pe un singur rând**: butonul de amestecare în stânga, taburile Albume / Artiști / Melodii / Liste la mijloc și sortarea în dreapta
-- **Culori ambientale**: pe paginile aplicației apare același fundal de lavă în mișcare ca pe ecranul de redare, mai calm și mai discret, în culorile imaginii paginii. Se poate opri din Setări → Aspect → Culori ambientale
-- **Logo nou**: logoul „musmix player" creat de tine apare în bara de sus a ecranului principal (doar textul, fără fundal). Cuvântul „PLAYER" își schimbă culoarea după temă, ca să se vadă și pe fundal deschis
-- **Informații despre artist**: atinge numele artistului pe ecranul de redare sau titlul paginii unui artist și apare o foaie cu poză și biografie scurtă, din Wikipedia (gratuit, fără cont). Folosește internetul doar când deschizi foaia; nu se trimite nimic altceva
-- **Apăsare lungă pe ecranul de redare**: ține apăsat pe numele artistului ca să ajungi la pagina artistului, sau pe album ca să ajungi la pagina albumului
-- **Versuri animate**: comuți între copertă și versuri din pastila de sus a ecranului de redare sau atingând coperta. Versurile sincronizate derulează singure și evidențiază linia curentă; atingi o linie ca să sari la ea. Se descarcă automat din LRCLIB (gratuit, fără cont) și se păstrează pe telefon
-- **Căutare manuală**: dacă nu se găsesc, poți schimba titlul sau artistul și căuta din nou, sau poți importa un fișier .lrc
-- **Setări pentru versuri** (Setări → Versuri): descărcare automată, mărimea textului, alinierea, estomparea liniilor inactive și corecția de sincronizare
-- **Pastilă căști / versuri** în locul textului „Se redă": comuți între copertă și versuri dintr-o atingere
+## Ce e nou în 3.1
+- **Crossfade între piese**: Setări → Redare și bibliotecă → Crossfade între piese (2–12 secunde). Piesa următoare intră treptat peste sfârșitul celei curente. Merge cu orice sursă
+- **Mixare inteligentă**: aplicația analizează în fundal fișierele locale și începe mixarea acolo unde se termină cu adevărat sunetul, sărind peste liniștea de la început. Analiza se face o singură dată pe piesă și rămâne pe telefon
 
 Android 8+ (arm64). Se instalează direct peste versiunea anterioară.

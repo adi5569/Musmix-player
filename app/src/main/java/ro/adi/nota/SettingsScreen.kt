@@ -128,6 +128,16 @@ fun SettingsScreen(settings: Settings, onClose: () -> Unit) {
                 Toggle("Pauză la scoaterea căștilor", "Și la deconectarea Bluetooth", settings.pauseOnUnplug) {
                     settings.pauseOnUnplug = it
                 }
+                Choice("Crossfade între piese", CrossfadeLength.entries, settings.crossfade, { it.label }) {
+                    settings.crossfade = it
+                }
+                if (settings.crossfade != CrossfadeLength.OFF) {
+                    Toggle(
+                        "Mixare inteligentă",
+                        "Începe piesa următoare acolo unde se termină cu adevărat sunetul și sare peste liniștea de la început. Doar pentru fișiere locale",
+                        settings.smartMix,
+                    ) { settings.smartMix = it }
+                }
                 Toggle("Reia ultima coadă", "La pornire, în pauză, de unde ai rămas", settings.resumeQueue) {
                     settings.resumeQueue = it
                 }

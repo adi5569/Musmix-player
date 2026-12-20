@@ -34,6 +34,10 @@ enum class LyricsSize(val label: String, val sp: Int) { SMALL("Mici", 20), MEDIU
 
 enum class LyricsAlign(val label: String) { CENTER("Centrat"), START("Stânga") }
 
+enum class CrossfadeLength(val label: String, val ms: Long) {
+    OFF("Oprit", 0), S2("2 s", 2000), S4("4 s", 4000), S6("6 s", 6000), S8("8 s", 8000), S12("12 s", 12000)
+}
+
 enum class LibrarySource(val label: String) { LOCAL("Local"), SERVER("Server"), COMBINED("Combinat") }
 
 enum class StartTab(val label: String) { ALBUMS("Albume"), ARTISTS("Artiști"), SONGS("Melodii"), LISTS("Liste") }
@@ -59,6 +63,8 @@ class Settings private constructor(context: Context) {
     var pauseOnUnplug by flag("pauseOnUnplug", true)
     var hideShort by flag("hideShort", false)
     var startTab by choice("startTab", StartTab.ALBUMS)
+    var crossfade by choice("crossfade", CrossfadeLength.OFF)
+    var smartMix by flag("smartMix", true)
     var lyricsAuto by flag("lyricsAuto", true)
     var lyricsSize by choice("lyricsSize", LyricsSize.MEDIUM)
     var lyricsAlign by choice("lyricsAlign", LyricsAlign.CENTER)

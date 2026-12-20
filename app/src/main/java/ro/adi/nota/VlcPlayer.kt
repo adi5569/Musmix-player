@@ -15,6 +15,7 @@ import android.os.Handler
 import android.os.Looper
 import android.os.ParcelFileDescriptor
 import android.os.PowerManager
+import android.os.SystemClock
 import android.widget.Toast
 import androidx.core.content.ContextCompat
 import androidx.media3.common.C
@@ -23,6 +24,9 @@ import androidx.media3.common.Player
 import androidx.media3.common.SimpleBasePlayer
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
 import org.videolan.libvlc.LibVLC
 import org.videolan.libvlc.Media
 import org.videolan.libvlc.MediaPlayer
@@ -61,7 +65,7 @@ class VlcPlayer(private val context: Context) : SimpleBasePlayer(Looper.getMainL
             "--file-caching=1000", // buffer de o secundă, contra întreruperilor
         ),
     )
-    private val mp = MediaPlayer(vlc)
+    private var mp = MediaPlayer(vlc)
     private val handler = Handler(Looper.getMainLooper())
 
     private var queue: List<MediaItem> = emptyList()
@@ -79,6 +83,14 @@ class VlcPlayer(private val context: Context) : SimpleBasePlayer(Looper.getMainL
     private var retries = 0
     private var file: ParcelFileDescriptor? = null
     private var resumeOnFocus = false
+
+    // Crossfade: a doua instanță de player pornește piesa următoare, iar volumele se încrucișează.
+    private var other: MediaPlayer? = null
+    private var otherFile: ParcelFileDescriptor? = null
+    private var otherIndex = -1
+    private var otherSkipTo = 0L
+    private var fadeStartedAt = 0L // 0 = piesa următoare încă nu a început să sune
+    private var fadeLengthMs = 0L
 
     private val audio = context.getSystemService(AudioManager::class.java)
     private val focus = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
@@ -113,7 +125,7 @@ class VlcPlayer(private val context: Context) : SimpleBasePlayer(Looper.getMainL
     }
 
     init {
-        mp.setEventListener(MediaPlayer.EventListener { onVlcEvent(it) })
+        mp.setEventListener(listenerFor(mp))
         ContextCompat.registerReceiver(
             context, noisy,
             IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY),
@@ -209,6 +221,7 @@ class VlcPlayer(private val context: Context) : SimpleBasePlayer(Looper.getMainL
         if (mediaItemIndex !in queue.indices) return done()
         val target = if (positionMs == C.TIME_UNSET) 0L else positionMs
         stopped = false
+        cancelFade()
         when {
             mediaItemIndex != index || ended || file == null -> load(mediaItemIndex, target)
             started -> mp.setTime(target)
@@ -223,6 +236,7 @@ class VlcPlayer(private val context: Context) : SimpleBasePlayer(Looper.getMainL
     }
 
     override fun handleSetShuffleModeEnabled(shuffleModeEnabled: Boolean): ListenableFuture<*> {
+        cancelFade()
         if (shuffleModeEnabled != shuffled && queue.isNotEmpty()) {
             val current = queue[index]
             if (shuffleModeEnabled) {
@@ -239,6 +253,7 @@ class VlcPlayer(private val context: Context) : SimpleBasePlayer(Looper.getMainL
 
     override fun handleAddMediaItems(at: Int, mediaItems: List<MediaItem>): ListenableFuture<*> {
         if (mediaItems.isEmpty()) return done()
+        cancelFade()
         val wasEmpty = queue.isEmpty()
         val target = at.coerceIn(0, queue.size)
         val updated = queue.toMutableList().apply { addAll(target, mediaItems) }
@@ -264,6 +279,7 @@ class VlcPlayer(private val context: Context) : SimpleBasePlayer(Looper.getMainL
         val from = fromIndex.coerceIn(0, queue.size)
         val to = toIndex.coerceIn(from, queue.size)
         if (from == to) return done()
+        cancelFade()
         val removed = queue.subList(from, to).toList()
         val currentRemoved = index in from until to
         queue = queue.toMutableList().apply { subList(from, to).clear() }
@@ -283,6 +299,7 @@ class VlcPlayer(private val context: Context) : SimpleBasePlayer(Looper.getMainL
 
     override fun handleMoveMediaItems(fromIndex: Int, toIndex: Int, newIndex: Int): ListenableFuture<*> {
         if (fromIndex !in queue.indices || toIndex <= fromIndex) return done()
+        cancelFade()
         val current = queue[index]
         val items = queue.toMutableList()
         val range = items.subList(fromIndex, toIndex.coerceAtMost(items.size))
@@ -334,25 +351,39 @@ class VlcPlayer(private val context: Context) : SimpleBasePlayer(Looper.getMainL
         pendingSeek = positionMs
         val item = queue[i]
         try {
-            val opened = context.contentResolver.openFileDescriptor(item.localConfiguration!!.uri, "r")!!
-            file = opened
-            val media = Media(vlc, opened.fileDescriptor)
-            val name = item.requestMetadata.extras?.getString("file").orEmpty()
-            if (name.substringAfterLast('.').lowercase() in TRACKER_MODULES) media.addOption(":demux=mod")
-            if (isRemoteUri(item.mediaId)) {
-                media.addOption(":file-caching=3000") // rezervă mai mare pentru rețea
-                if (wantPlay) wifiLock.acquire()
-            }
-            mp.media = media
-            media.release()
+            file = attach(mp, item)
+            if (isRemoteUri(item.mediaId) && wantPlay) wifiLock.acquire()
             if (wantPlay) mp.play()
+            prefetchAnalysis(i)
         } catch (e: Exception) {
             Diag.log("VLC: load($i) a eșuat: ${e.javaClass.simpleName}")
             handler.post { skipBroken(i) }
         }
     }
 
+    /** Deschide fișierul piesei și îl dă playerului; descriptorul trebuie închis de apelant. */
+    private fun attach(player: MediaPlayer, item: MediaItem): ParcelFileDescriptor {
+        val opened = context.contentResolver.openFileDescriptor(item.localConfiguration!!.uri, "r")!!
+        try {
+            val media = Media(vlc, opened.fileDescriptor)
+            val name = item.requestMetadata.extras?.getString("file").orEmpty()
+            if (name.substringAfterLast('.').lowercase() in TRACKER_MODULES) media.addOption(":demux=mod")
+            if (isRemoteUri(item.mediaId)) media.addOption(":file-caching=3000") // rezervă mai mare pentru rețea
+            player.media = media
+            media.release()
+        } catch (e: Exception) {
+            runCatching { opened.close() }
+            throw e
+        }
+        return opened
+    }
+
+    private fun listenerFor(player: MediaPlayer) = MediaPlayer.EventListener { event ->
+        if (player === mp) onVlcEvent(event) else onOtherEvent(player, event)
+    }
+
     private fun closeCurrent() {
+        cancelFade()
         mp.stop()
         runCatching { file?.close() }
         file = null
@@ -374,12 +405,19 @@ class VlcPlayer(private val context: Context) : SimpleBasePlayer(Looper.getMainL
         }
         wakeLock.acquire()
         if (queue.getOrNull(index)?.let { isRemoteUri(it.mediaId) } == true) wifiLock.acquire()
-        if (ended || file == null) load(index) else mp.play()
+        if (ended || file == null) load(index) else {
+            mp.play()
+            other?.play()
+        }
+        handler.removeCallbacks(mixTick)
+        handler.post(mixTick)
     }
 
     private fun pausePlayback() {
         wantPlay = false
         if (mp.isPlaying) mp.pause()
+        other?.let { if (it.isPlaying) it.pause() }
+        handler.removeCallbacks(mixTick)
         if (wakeLock.isHeld) wakeLock.release()
         if (wifiLock.isHeld) wifiLock.release()
     }
@@ -412,6 +450,7 @@ class VlcPlayer(private val context: Context) : SimpleBasePlayer(Looper.getMainL
         when (event.type) {
             MediaPlayer.Event.Playing -> {
                 started = true
+                prefetchAnalysis(index)
                 failures = 0
                 retries = 0
                 if (pendingSeek > 0) {
@@ -422,7 +461,7 @@ class VlcPlayer(private val context: Context) : SimpleBasePlayer(Looper.getMainL
             }
             MediaPlayer.Event.LengthChanged -> lengthMs = mp.length
             MediaPlayer.Event.Paused -> Unit
-            MediaPlayer.Event.EndReached -> onTrackEnded()
+            MediaPlayer.Event.EndReached -> if (other != null) { handler.post { finishFade() }; return } else onTrackEnded()
             MediaPlayer.Event.EncounteredError -> skipBroken(index)
             else -> return
         }
@@ -439,6 +478,145 @@ class VlcPlayer(private val context: Context) : SimpleBasePlayer(Looper.getMainL
                 ended = true
             }
         }
+    }
+
+    // ---- Crossfade ----
+
+    private fun nextIndex(): Int? = when {
+        repeat == Player.REPEAT_MODE_ONE -> null
+        index < queue.lastIndex -> index + 1
+        repeat == Player.REPEAT_MODE_ALL && queue.size > 1 -> 0
+        else -> null
+    }
+
+    private fun analysisOf(item: MediaItem): TrackAnalysis? {
+        if (isRemoteUri(item.mediaId)) return null
+        val uri = item.localConfiguration?.uri?.toString() ?: return null
+        return TrackAnalyzer.cached(context, uri)
+    }
+
+    /** Analizează piesa curentă și pe cea următoare, ca să știm unde să începem mixarea. */
+    private fun prefetchAnalysis(i: Int) {
+        val settings = Settings.get(context)
+        if (settings.crossfade == CrossfadeLength.OFF || !settings.smartMix) return
+        listOfNotNull(queue.getOrNull(i), nextIndex()?.let { queue.getOrNull(it) }).forEach { item ->
+            if (!isRemoteUri(item.mediaId)) item.localConfiguration?.uri?.toString()?.let { TrackAnalyzer.prefetch(context, it) }
+        }
+    }
+
+    private val mixTick = object : Runnable {
+        override fun run() {
+            if (!wantPlay) return
+            runCatching { mixStep() }.onFailure {
+                Diag.log("Crossfade: eroare ${it.javaClass.simpleName}, revin la redarea normală")
+                cancelFade()
+            }
+            if (wantPlay) handler.postDelayed(this, if (other != null) 50L else 250L)
+        }
+    }
+
+    private fun mixStep() {
+        val settings = Settings.get(context)
+        val fadeMs = settings.crossfade.ms
+        if (other != null) {
+            if (fadeMs <= 0) cancelFade() else updateFade()
+            return
+        }
+        if (fadeMs <= 0 || !started || ended || queue.isEmpty()) return
+        val next = nextIndex() ?: return
+        val length = lengthMs
+        if (length <= 0) return
+        val smart = settings.smartMix
+        val current = if (smart) analysisOf(queue[index]) else null
+        val endAt = (current?.outroMs ?: length).coerceIn(1L, length)
+        val fade = minOf(fadeMs, endAt / 3)
+        if (length < fade * 3) return
+        val position = mp.time
+        if (position < endAt - fade || position >= length) return
+        beginFade(next, fade, if (smart) analysisOf(queue[next])?.introMs ?: 0L else 0L)
+    }
+
+    private fun beginFade(next: Int, fade: Long, skipTo: Long) {
+        val player = MediaPlayer(vlc)
+        player.setEventListener(listenerFor(player))
+        try {
+            otherFile = attach(player, queue[next])
+        } catch (e: Exception) {
+            Diag.log("Crossfade: nu pot deschide piesa următoare (${e.javaClass.simpleName})")
+            player.setEventListener(null)
+            player.release()
+            return
+        }
+        other = player
+        otherIndex = next
+        otherSkipTo = skipTo
+        fadeLengthMs = fade
+        fadeStartedAt = 0L
+        player.volume = 0
+        player.play()
+        Diag.log("Crossfade: încep mixarea către piesa $next ($fade ms, sar $skipTo ms)")
+    }
+
+    private fun onOtherEvent(player: MediaPlayer, event: MediaPlayer.Event) {
+        if (player !== other) return
+        when (event.type) {
+            MediaPlayer.Event.Playing -> if (fadeStartedAt == 0L) {
+                if (otherSkipTo > 0) player.setTime(otherSkipTo)
+                fadeStartedAt = SystemClock.uptimeMillis()
+            }
+            MediaPlayer.Event.EncounteredError -> handler.post { cancelFade() }
+        }
+    }
+
+    private fun updateFade() {
+        val player = other ?: return
+        if (fadeStartedAt == 0L) return
+        val t = ((SystemClock.uptimeMillis() - fadeStartedAt) / fadeLengthMs.toFloat()).coerceIn(0f, 1f)
+        mp.volume = (cos(t * PI / 2) * 100).toInt()
+        player.volume = (sin(t * PI / 2) * 100).toInt()
+        if (t >= 1f) finishFade()
+    }
+
+    /** Piesa următoare devine piesa curentă; playerul vechi se închide. */
+    private fun finishFade() {
+        val next = other ?: return
+        val old = mp
+        val oldFile = file
+        mp = next
+        file = otherFile
+        index = otherIndex
+        other = null
+        otherFile = null
+        otherIndex = -1
+        fadeStartedAt = 0L
+        old.setEventListener(null)
+        runCatching { old.stop() }
+        runCatching { old.release() }
+        runCatching { oldFile?.close() }
+        mp.volume = 100
+        started = true
+        ended = false
+        pendingSeek = 0L
+        lengthMs = mp.length
+        failures = 0
+        retries = 0
+        Diag.log("Crossfade: gata, acum rulează piesa $index")
+        prefetchAnalysis(index)
+        invalidateState()
+    }
+
+    /** Renunță la mixare și rămâne pe piesa curentă. */
+    private fun cancelFade() {
+        val player = other ?: return
+        other = null
+        player.setEventListener(null)
+        runCatching { player.stop() }
+        runCatching { player.release() }
+        runCatching { otherFile?.close() }
+        otherFile = null
+        otherIndex = -1
+        fadeStartedAt = 0L
+        mp.volume = 100
     }
 
     private fun skipBroken(i: Int) {
