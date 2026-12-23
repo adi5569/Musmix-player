@@ -3,6 +3,12 @@
 package ro.adi.nota
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathMeasure
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -68,25 +74,56 @@ private fun PillMiniPlayer(now: NowPlayingState, player: Player, onOpen: () -> U
         animationSpec = tween(900, easing = LinearEasing),
         label = "progress",
     )
+    var dragging by remember { mutableStateOf<Float?>(null) }
+    val outline = MaterialTheme.colorScheme.onSecondaryContainer
+    val thumb by androidx.compose.animation.core.animateDpAsState(if (dragging != null) 8.dp else 5.dp, label = "thumb")
+    val shown = dragging ?: progress
     Surface(
         onClick = onOpen,
-        shape = RoundedCornerShape(36.dp),
+        shape = CircleShape,
         color = MaterialTheme.colorScheme.secondaryContainer,
         shadowElevation = 6.dp,
-        modifier = Modifier.navigationBarsPadding().padding(horizontal = 12.dp, vertical = 8.dp).fillMaxWidth(),
-    ) {
-        Column(Modifier.padding(start = 8.dp, end = 8.dp, top = 8.dp, bottom = 2.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Artwork(now.uri, Modifier.size(48.dp), shape = CircleShape)
-                Titles(now)
-                PlayButton(now, player)
-                NextButton(player)
+        modifier = Modifier
+            .navigationBarsPadding()
+            .padding(horizontal = 12.dp, vertical = 8.dp)
+            .fillMaxWidth()
+            .pointerInput(Unit) {
+                // Tragi orizontal peste pastilă ca să derulezi; o atingere simplă o deschide.
+                detectHorizontalDragGestures(
+                    onDragStart = { dragging = (it.x / size.width).coerceIn(0f, 1f) },
+                    onDragEnd = {
+                        dragging?.let { seekFraction(player, now.duration, it) }
+                        dragging = null
+                    },
+                    onDragCancel = { dragging = null },
+                    onHorizontalDrag = { change, _ -> dragging = (change.position.x / size.width).coerceIn(0f, 1f) },
+                )
             }
-            SeekLine(
-                progress = progress,
-                onSeek = { seekFraction(player, now.duration, it) },
-                modifier = Modifier.padding(horizontal = 12.dp),
-            )
+            .drawWithContent {
+                drawContent()
+                // Conturul pastilei se umple pe măsură ce înaintează piesa.
+                val stroke = 3.dp.toPx()
+                val inset = stroke / 2
+                val path = Path().apply {
+                    addRoundRect(
+                        RoundRect(inset, inset, size.width - inset, size.height - inset, CornerRadius(size.height / 2 - inset)),
+                    )
+                }
+                val measure = PathMeasure().apply { setPath(path, false) }
+                drawPath(path, outline.copy(alpha = 0.15f), style = Stroke(stroke))
+                if (shown > 0f) {
+                    val done = Path()
+                    measure.getSegment(0f, measure.length * shown, done, true)
+                    drawPath(done, outline, style = Stroke(stroke, cap = StrokeCap.Round))
+                    drawCircle(outline, thumb.toPx(), measure.getPosition(measure.length * shown))
+                }
+            },
+    ) {
+        Row(Modifier.padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Artwork(now.uri, Modifier.size(48.dp), shape = CircleShape)
+            Titles(now)
+            PlayButton(now, player)
+            NextButton(player)
         }
     }
 }
@@ -99,8 +136,13 @@ private fun BarMiniPlayer(now: NowPlayingState, player: Player, onOpen: () -> Un
         modifier = Modifier.fillMaxWidth().clickable(onClick = onOpen),
     ) {
         Column(Modifier.navigationBarsPadding()) {
+            val barProgress by animateFloatAsState(
+                progressOf(position.value, now.duration),
+                animationSpec = tween(900, easing = LinearEasing),
+                label = "barProgress",
+            )
             SeekLine(
-                progress = progressOf(position.value, now.duration),
+                progress = barProgress,
                 onSeek = { seekFraction(player, now.duration, it) },
                 modifier = Modifier.padding(horizontal = 12.dp),
             )
