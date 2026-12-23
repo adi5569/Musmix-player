@@ -96,6 +96,7 @@ fun App() {
     val settings = remember { Settings.get(context) }
     var tab by rememberSaveable { mutableIntStateOf(settings.startTab.ordinal) }
     var showSettings by rememberSaveable { mutableStateOf(false) }
+    var showStats by rememberSaveable { mutableStateOf(false) }
     var albumKey by rememberSaveable { mutableStateOf<String?>(null) }
     var artistName by rememberSaveable { mutableStateOf<String?>(null) }
     var searching by rememberSaveable { mutableStateOf(false) }
@@ -282,6 +283,7 @@ fun App() {
                         ) { Icon(Icons.Rounded.Settings, "Setări") }
                         OverflowMenu(
                             onAddFolder = { pickFolder.launch(null) },
+                            onStats = { showStats = true },
                             onRescan = { refresh++ },
                             onDeleteList = playlist?.let {
                                 {
@@ -374,6 +376,14 @@ fun App() {
             exit = slideOutHorizontally(tween(220)) { it / 3 } + fadeOut(tween(220)),
         ) {
             SettingsScreen(settings) { showSettings = false }
+        }
+
+        AnimatedVisibility(
+            visible = showStats,
+            enter = slideInHorizontally(tween(280)) { it / 3 } + fadeIn(tween(280)),
+            exit = slideOutHorizontally(tween(220)) { it / 3 } + fadeOut(tween(220)),
+        ) {
+            StatsScreen { showStats = false }
         }
 
         AnimatedVisibility(
@@ -494,6 +504,7 @@ private fun SearchField(query: String, onQuery: (String) -> Unit) {
 @Composable
 private fun OverflowMenu(
     onAddFolder: () -> Unit,
+    onStats: () -> Unit,
     onRescan: () -> Unit,
     onDeleteList: (() -> Unit)?,
 ) {
@@ -510,6 +521,13 @@ private fun OverflowMenu(
                     },
                 )
             }
+            DropdownMenuItem(
+                text = { Text("Statistici") },
+                onClick = {
+                    open = false
+                    onStats()
+                },
+            )
             DropdownMenuItem(
                 text = { Text("Adaugă folder") },
                 onClick = {

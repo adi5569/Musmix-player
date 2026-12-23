@@ -1,5 +1,5 @@
-## Ce e nou în 3.1
-- **Crossfade între piese**: Setări → Redare și bibliotecă → Crossfade între piese (2–12 secunde). Piesa următoare intră treptat peste sfârșitul celei curente. Merge cu orice sursă
-- **Mixare inteligentă**: aplicația analizează în fundal fișierele locale și începe mixarea acolo unde se termină cu adevărat sunetul, sărind peste liniștea de la început. Analiza se face o singură dată pe piesă și rămâne pe telefon
+## Ce e nou în 3.2
+- **Statistici de ascultare** (meniul ⋮ din ecranul principal → Statistici): timpul ascultat, numărul de redări, piese diferite, un grafic pe zile sau pe luni și topurile de piese, artiști și albume. Intervale: 7 zile, 30 de zile, anul sau total. Totul rămâne doar pe telefon și poate fi șters oricând. O redare se numără după 30 de secunde ascultate
+- **Bară de derulare pe ecranul principal**: mini-playerul are acum o bară subțire pe care atingi sau tragi ca să sari în piesă, în ambele stiluri (pastilă și bară)
 
 Android 8+ (arm64). Se instalează direct peste versiunea anterioară.

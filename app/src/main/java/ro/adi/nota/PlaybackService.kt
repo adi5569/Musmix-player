@@ -54,6 +54,20 @@ class PlaybackService : MediaSessionService() {
         }
     }
 
+    // Statistici: la fiecare 5 secunde adună timpul cât se redă muzică.
+    private var statsClock = 0L
+    private var statsTicks = 0
+    private val statsTick = object : Runnable {
+        override fun run() {
+            val now = android.os.SystemClock.uptimeMillis()
+            val elapsed = (now - statsClock).coerceIn(0, 6_000)
+            statsClock = now
+            session?.player?.let { if (it.isPlaying) Stats.record(this@PlaybackService, it, elapsed) }
+            if (++statsTicks % 6 == 0) Stats.flush(this@PlaybackService)
+            handler.postDelayed(this, 5_000)
+        }
+    }
+
     private fun savePosition(player: Player) {
         if (player.mediaItemCount > 0) QueueStore.savePosition(this, player.currentMediaItemIndex, player.currentPosition)
     }
@@ -153,6 +167,8 @@ class PlaybackService : MediaSessionService() {
         Transmit.onConnect = { info -> connectRenderer(info) }
         Transmit.onDisconnect = { switchToPhone() }
         watchedPrefs().forEach { it.registerOnSharedPreferenceChangeListener(onPrefs) }
+        statsClock = android.os.SystemClock.uptimeMillis()
+        handler.postDelayed(statsTick, 5_000)
         updateButtons()
     }
 
@@ -305,6 +321,8 @@ class PlaybackService : MediaSessionService() {
         watchedPrefs().forEach { it.unregisterOnSharedPreferenceChangeListener(onPrefs) }
         SleepTimer.detach()
         handler.removeCallbacks(tick)
+        handler.removeCallbacks(statsTick)
+        Stats.flush(this)
         Transmit.onConnect = null
         Transmit.onDisconnect = null
         Transmit.markConnected(null)

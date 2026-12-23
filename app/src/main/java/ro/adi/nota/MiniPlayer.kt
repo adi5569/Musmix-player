@@ -2,7 +2,17 @@
 
 package ro.adi.nota
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -60,24 +70,23 @@ private fun PillMiniPlayer(now: NowPlayingState, player: Player, onOpen: () -> U
     )
     Surface(
         onClick = onOpen,
-        shape = CircleShape,
+        shape = RoundedCornerShape(36.dp),
         color = MaterialTheme.colorScheme.secondaryContainer,
         shadowElevation = 6.dp,
         modifier = Modifier.navigationBarsPadding().padding(horizontal = 12.dp, vertical = 8.dp).fillMaxWidth(),
     ) {
-        Row(Modifier.padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Artwork(now.uri, Modifier.size(48.dp), shape = CircleShape)
-            Titles(now)
-            Box(contentAlignment = Alignment.Center) {
-                CircularProgressIndicator(
-                    progress = { progress },
-                    modifier = Modifier.size(48.dp),
-                    strokeWidth = 3.dp,
-                    trackColor = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.15f),
-                )
+        Column(Modifier.padding(start = 8.dp, end = 8.dp, top = 8.dp, bottom = 2.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Artwork(now.uri, Modifier.size(48.dp), shape = CircleShape)
+                Titles(now)
                 PlayButton(now, player)
+                NextButton(player)
             }
-            NextButton(player)
+            SeekLine(
+                progress = progress,
+                onSeek = { seekFraction(player, now.duration, it) },
+                modifier = Modifier.padding(horizontal = 12.dp),
+            )
         }
     }
 }
@@ -90,10 +99,10 @@ private fun BarMiniPlayer(now: NowPlayingState, player: Player, onOpen: () -> Un
         modifier = Modifier.fillMaxWidth().clickable(onClick = onOpen),
     ) {
         Column(Modifier.navigationBarsPadding()) {
-            LinearProgressIndicator(
-                progress = { progressOf(position.value, now.duration) },
-                modifier = Modifier.fillMaxWidth().height(2.dp),
-                drawStopIndicator = {},
+            SeekLine(
+                progress = progressOf(position.value, now.duration),
+                onSeek = { seekFraction(player, now.duration, it) },
+                modifier = Modifier.padding(horizontal = 12.dp),
             )
             Row(
                 Modifier.padding(start = 12.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
@@ -105,6 +114,43 @@ private fun BarMiniPlayer(now: NowPlayingState, player: Player, onOpen: () -> Un
                 NextButton(player)
             }
         }
+    }
+}
+
+private fun seekFraction(player: Player, duration: Long, fraction: Float) {
+    if (duration > 0) player.seekTo((duration * fraction).toLong())
+}
+
+/** Bară de derulare subțire: atingi sau tragi ca să sari în piesă. */
+@Composable
+private fun SeekLine(progress: Float, onSeek: (Float) -> Unit, modifier: Modifier = Modifier) {
+    var dragging by remember { mutableStateOf<Float?>(null) }
+    val color = MaterialTheme.colorScheme.onSecondaryContainer
+    val shown = dragging ?: progress
+    Canvas(
+        modifier
+            .fillMaxWidth()
+            .height(22.dp)
+            .pointerInput(Unit) {
+                detectTapGestures { onSeek((it.x / size.width).coerceIn(0f, 1f)) }
+            }
+            .pointerInput(Unit) {
+                detectHorizontalDragGestures(
+                    onDragStart = { dragging = (it.x / size.width).coerceIn(0f, 1f) },
+                    onDragEnd = {
+                        dragging?.let(onSeek)
+                        dragging = null
+                    },
+                    onDragCancel = { dragging = null },
+                    onHorizontalDrag = { change, _ -> dragging = (change.position.x / size.width).coerceIn(0f, 1f) },
+                )
+            },
+    ) {
+        val y = size.height / 2
+        val stroke = 3.dp.toPx()
+        drawLine(color.copy(alpha = 0.18f), Offset(0f, y), Offset(size.width, y), stroke, StrokeCap.Round)
+        drawLine(color, Offset(0f, y), Offset(size.width * shown, y), stroke, StrokeCap.Round)
+        drawCircle(color, if (dragging != null) 7.dp.toPx() else 5.dp.toPx(), Offset(size.width * shown, y))
     }
 }
 
