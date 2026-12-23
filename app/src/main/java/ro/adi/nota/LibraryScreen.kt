@@ -14,6 +14,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -149,7 +153,14 @@ fun LibraryTabs(
         when (page) {
             0 -> AlbumGrid(albums, onAlbum)
             1 -> ArtistList(artists, onArtist)
-            2 -> SongList(sorted, currentUri, onPlay, actions) {}
+            2 -> SongList(
+                sorted, currentUri, onPlay, actions,
+                letterOf = when (sort) {
+                    SongSort.TITLE -> { t: Track -> t.title }
+                    SongSort.ARTIST -> { t: Track -> t.artist }
+                    else -> null
+                },
+            ) {}
             else -> Playlists(favoriteCount, playlists, onList, onNewList)
         }
         }
@@ -215,7 +226,12 @@ private fun Playlists(
 
 @Composable
 private fun AlbumGrid(albums: List<Album>, onAlbum: (Album) -> Unit) {
+    val state = rememberLazyGridState()
+    val scope = rememberCoroutineScope()
+    val positions = remember(albums) { letterPositions(albums) { it.title } }
+    Box(Modifier.fillMaxSize()) {
     LazyVerticalGrid(
+        state = state,
         columns = GridCells.Adaptive(150.dp),
         contentPadding = PaddingValues(start = 12.dp, top = 12.dp, end = 12.dp, bottom = 12.dp + LocalBottomInset.current),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -247,11 +263,17 @@ private fun AlbumGrid(albums: List<Album>, onAlbum: (Album) -> Unit) {
             }
         }
     }
+    AlphabetIndex(positions.keys.toList(), { c -> positions[c]?.let { scope.launch { state.scrollToItem(it) } } }, Modifier.matchParentSize())
+    }
 }
 
 @Composable
 private fun ArtistList(artists: List<Artist>, onArtist: (Artist) -> Unit) {
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = LocalBottomInset.current)) {
+    val state = rememberLazyListState()
+    val scope = rememberCoroutineScope()
+    val positions = remember(artists) { letterPositions(artists) { it.name } }
+    Box(Modifier.fillMaxSize()) {
+    LazyColumn(Modifier.fillMaxSize(), state = state, contentPadding = PaddingValues(bottom = LocalBottomInset.current)) {
         items(artists, key = { it.name }) { artist ->
             ListItem(
                 colors = ListItemDefaults.colors(containerColor = Color.Transparent),
@@ -261,6 +283,8 @@ private fun ArtistList(artists: List<Artist>, onArtist: (Artist) -> Unit) {
                 modifier = Modifier.animateItem().clickable { onArtist(artist) },
             )
         }
+    }
+    AlphabetIndex(positions.keys.toList(), { c -> positions[c]?.let { scope.launch { state.scrollToItem(it) } } }, Modifier.matchParentSize())
     }
 }
 
@@ -313,9 +337,14 @@ private fun SongList(
     onPlay: (List<Track>, Int) -> Unit,
     actions: SongActions,
     onRemove: ((Track) -> Unit)? = null,
+    letterOf: ((Track) -> String)? = null,
     header: @Composable () -> Unit,
 ) {
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = LocalBottomInset.current)) {
+    val state = rememberLazyListState()
+    val scope = rememberCoroutineScope()
+    val positions = remember(tracks, letterOf) { letterOf?.let { f -> letterPositions(tracks, f) } ?: emptyMap() }
+    Box(Modifier.fillMaxSize()) {
+    LazyColumn(Modifier.fillMaxSize(), state = state, contentPadding = PaddingValues(bottom = LocalBottomInset.current)) {
         item { header() }
         itemsIndexed(tracks, key = { _, t -> t.uri }) { i, track ->
             val subtitle = listOf(track.artist, track.album).filter { it.isNotBlank() }.joinToString(" • ")
@@ -346,6 +375,9 @@ private fun SongList(
                 modifier = Modifier.animateItem().clickable { onPlay(tracks, i) },
             )
         }
+    }
+    // +1 pentru elementul de antet de la începutul listei.
+    AlphabetIndex(positions.keys.toList(), { c -> positions[c]?.let { scope.launch { state.scrollToItem(it + 1) } } }, Modifier.matchParentSize())
     }
 }
 
