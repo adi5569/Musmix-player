@@ -190,6 +190,8 @@ fun NowPlayingScreen(
                     onFormat = { showFormat = true },
                     lyricsOn = showLyrics,
                     onLyrics = { showLyrics = !showLyrics },
+                    trackUri = now.uri,
+                    trackDuration = now.duration,
                 )
                 if (showQueue) {
                     QueueList(now, player, Modifier.weight(1f).fillMaxWidth())
@@ -268,6 +270,8 @@ fun NowPlayingScreen(
                         onFormat = { showFormat = true },
                         lyricsOn = showLyrics,
                         onLyrics = { showLyrics = !showLyrics },
+                        trackUri = now.uri,
+                        trackDuration = now.duration,
                         queueButton = false,
                     )
                     if (showLyrics) LyricsPanel(now, player, Modifier.weight(1f).fillMaxWidth()) { showLyrics = false }
@@ -356,6 +360,8 @@ private fun PlayerTopBar(
     onFormat: () -> Unit,
     lyricsOn: Boolean = false,
     onLyrics: () -> Unit = {},
+    trackUri: String? = null,
+    trackDuration: Long = 0L,
     queueButton: Boolean = true,
 ) {
     Row(Modifier.padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -364,7 +370,7 @@ private fun PlayerTopBar(
         if (queueButton) TransmitButton() else Spacer(Modifier.width(48.dp))
         Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
             if (title == "Se redă") {
-                PlayerModePill(lyricsOn) { wantLyrics -> if (wantLyrics != lyricsOn) onLyrics() }
+                PlayerModePill(lyricsOn, trackUri, trackDuration, onFormat) { wantLyrics -> if (wantLyrics != lyricsOn) onLyrics() }
             } else {
                 Text(title, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
             }
@@ -743,15 +749,43 @@ private fun Controls(now: NowPlayingState, player: Player) {
 }
 
 
-/** Pastila cu două moduri: coperta (căști) sau versurile. */
+/**
+ * Pastilă unică: în stânga formatul piesei (codec, bitrate, frecvență, sursă), în dreapta cele două moduri,
+ * copertă (căști) sau versuri. Atingerea textului deschide detaliile formatului.
+ */
 @Composable
-private fun PlayerModePill(lyricsOn: Boolean, onSelect: (Boolean) -> Unit) {
+private fun PlayerModePill(
+    lyricsOn: Boolean,
+    trackUri: String?,
+    trackDuration: Long,
+    onFormat: () -> Unit,
+    onSelect: (Boolean) -> Unit,
+) {
+    val context = LocalContext.current
+    val summary by produceState<Pair<String, String>?>(null, trackUri) {
+        value = null
+        value = trackUri?.let { runCatching { loadFormatSummary(context.applicationContext, it, trackDuration) }.getOrNull() }
+    }
     Surface(
         shape = CircleShape,
         color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.6f),
         contentColor = MaterialTheme.colorScheme.onSurface,
     ) {
-        Row(Modifier.padding(3.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+        Row(Modifier.padding(3.dp), verticalAlignment = Alignment.CenterVertically) {
+            summary?.let { (line1, line2) ->
+                Column(
+                    Modifier.weight(1f, fill = false).clip(CircleShape).clickable(onClick = onFormat)
+                        .padding(start = 12.dp, end = 8.dp),
+                ) {
+                    Text(line1, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(
+                        line2, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Box(Modifier.width(1.dp).height(24.dp).background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.2f)))
+                Spacer(Modifier.width(4.dp))
+            }
             listOf(false to Icons.Rounded.Headphones, true to Icons.Rounded.Lyrics).forEach { (isLyrics, icon) ->
                 val selected = lyricsOn == isLyrics
                 val container by androidx.compose.animation.animateColorAsState(
@@ -759,7 +793,7 @@ private fun PlayerModePill(lyricsOn: Boolean, onSelect: (Boolean) -> Unit) {
                     label = "modeBackground",
                 )
                 Box(
-                    Modifier.size(width = 48.dp, height = 32.dp).clip(CircleShape).background(container)
+                    Modifier.size(width = 44.dp, height = 32.dp).clip(CircleShape).background(container)
                         .clickable { onSelect(isLyrics) },
                     contentAlignment = Alignment.Center,
                 ) {

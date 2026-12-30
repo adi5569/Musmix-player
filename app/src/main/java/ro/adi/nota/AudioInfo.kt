@@ -172,6 +172,20 @@ suspend fun loadAudioDetails(context: Context, uri: String, durationHint: Long):
         rows
     }
 
+/** Rezumat pe două rânduri pentru pastila de sus: „FLAC • 912K" și „44,1 kHz • LOCAL". */
+suspend fun loadFormatSummary(context: Context, uri: String, durationHint: Long): Pair<String, String>? {
+    val rows = loadAudioDetails(context, uri, durationHint).toMap()
+    val codec = rows["Format"]?.takeIf { it != "Necunoscut" } ?: return null
+    val kbps = (rows["Bitrate"] ?: rows["Bitrate mediu"])?.filter { it.isDigit() }?.takeIf { it.isNotEmpty() }
+    val first = listOfNotNull(codec.uppercase(), kbps?.let { "${it}K" }).joinToString(" • ")
+    val source = if (isRemoteUri(uri)) {
+        val id = Uri.parse(uri).pathSegments.firstOrNull()?.toLongOrNull()
+        id?.let { sid -> ServerStore.get(context).servers.find { it.id == sid }?.type?.label?.uppercase() } ?: "SERVER"
+    } else "LOCAL"
+    val second = listOfNotNull(rows["Frecvență de eșantionare"], source).joinToString(" • ")
+    return first to second
+}
+
 @Composable
 fun AudioFormatDialog(uri: String?, title: String, durationMs: Long, onDismiss: () -> Unit) {
     val context = LocalContext.current
