@@ -119,7 +119,7 @@ fun MusixTheme(content: @Composable () -> Unit) {
         ThemeMode.LIGHT -> false
         ThemeMode.DARK -> true
     }
-    val oneUi = settings.appTheme == AppTheme.ONEUI
+    val oneUi = true
     var colors = when {
         Build.VERSION.SDK_INT >= 31 && settings.dynamicColor ->
             if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)

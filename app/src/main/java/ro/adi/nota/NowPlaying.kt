@@ -219,7 +219,7 @@ fun NowPlayingScreen(
             }
         } else {
             val density = LocalDensity.current
-            val peek = 60.dp
+            val peek = 72.dp
             val navInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
             val statusInset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
             val collapsedY = maxHeight - peek - navInset
@@ -338,12 +338,15 @@ fun NowPlayingScreen(
                             Modifier.fillMaxWidth().weight(1f).padding(horizontal = 20.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Text("Coada de redare", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                            Text(
-                                "${player.mediaItemCount} piese",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
+                            Column(Modifier.weight(1f)) {
+                                Text("Urmează", style = MaterialTheme.typography.titleLarge)
+                                Text(
+                                    "${player.mediaItemCount} piese",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            ShuffleRepeatPill(now, player)
                         }
                     }
                     QueueList(now, player, Modifier.weight(1f).fillMaxWidth().navigationBarsPadding())
@@ -392,11 +395,13 @@ private fun PlayerTopBar(
 @Composable
 private fun QueueHeader(now: NowPlayingState, player: Player, modifier: Modifier, onCollapse: () -> Unit) {
     Row(
-        modifier.fillMaxWidth().padding(horizontal = 16.dp),
+        modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)
+            .clip(RoundedCornerShape(28.dp)).background(MaterialTheme.colorScheme.secondaryContainer)
+            .padding(horizontal = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Artwork(now.uri, Modifier.size(52.dp))
+        Artwork(now.uri, Modifier.size(48.dp), shape = RoundedCornerShape(16.dp))
         Column(Modifier.weight(1f)) {
             Text(now.title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(
@@ -407,8 +412,13 @@ private fun QueueHeader(now: NowPlayingState, player: Player, modifier: Modifier
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        IconButton(onClick = { if (now.playing) player.pause() else player.play() }) {
-            Icon(if (now.playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, if (now.playing) "Pauză" else "Redă")
+        Box(
+            Modifier.size(width = 56.dp, height = 40.dp).clip(RoundedCornerShape(20.dp))
+                .background(MaterialTheme.colorScheme.primary)
+                .clickable { if (now.playing) player.pause() else player.play() },
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(if (now.playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, if (now.playing) "Pauză" else "Redă", tint = MaterialTheme.colorScheme.onPrimary)
         }
         IconButton(onClick = onCollapse) { Icon(Icons.Rounded.KeyboardArrowDown, "Închide coada") }
     }
@@ -621,8 +631,15 @@ private fun QueueList(now: NowPlayingState, player: Player, modifier: Modifier) 
                         color = if (current) MaterialTheme.colorScheme.primary else Color.Unspecified,
                     )
                 },
-                supportingContent = { Text(entry.item.mediaMetadata.artist?.toString().orEmpty(), maxLines = 1) },
-                leadingContent = { Artwork(entry.item.mediaId, Modifier.size(44.dp)) },
+                supportingContent = {
+                    val artist = entry.item.mediaMetadata.artist?.toString().orEmpty()
+                    if (i == now.index + 1) {
+                        val position = rememberPosition(player)
+                        val left = (now.duration - position.value).coerceAtLeast(0)
+                        Text("$artist · în ${formatTime(left)}", maxLines = 1)
+                    } else Text(artist, maxLines = 1)
+                },
+                leadingContent = { Artwork(entry.item.mediaId, Modifier.size(48.dp), shape = RoundedCornerShape(14.dp)) },
                 trailingContent = {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         if (current) Icon(Icons.Rounded.GraphicEq, "Se redă acum")
@@ -673,6 +690,12 @@ private fun QueueList(now: NowPlayingState, player: Player, modifier: Modifier) 
                 colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                 modifier = Modifier
                     .zIndex(if (dragged) 1f else 0f)
+                    .padding(horizontal = 12.dp, vertical = 3.dp)
+                    .clip(RoundedCornerShape(22.dp))
+                    .background(
+                        if (current) MaterialTheme.colorScheme.secondaryContainer
+                        else MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.85f)
+                    )
                     .graphicsLayer { translationY = if (draggedKey == entry.key) offset else 0f }
                     .clickable {
                         player.seekToDefaultPosition(i)
@@ -683,12 +706,63 @@ private fun QueueList(now: NowPlayingState, player: Player, modifier: Modifier) 
     }
 }
 
+private fun cycleRepeat(now: NowPlayingState, player: Player) {
+    player.repeatMode = when (now.repeat) {
+        Player.REPEAT_MODE_OFF -> Player.REPEAT_MODE_ALL
+        Player.REPEAT_MODE_ALL -> Player.REPEAT_MODE_ONE
+        else -> Player.REPEAT_MODE_OFF
+    }
+}
+
+/** Amestecare și repetare lipite într-o singură pastilă, ca în designul One UI. */
+@Composable
+private fun ShuffleRepeatPill(now: NowPlayingState, player: Player, modifier: Modifier = Modifier) {
+    val scheme = MaterialTheme.colorScheme
+    Row(
+        modifier.clip(CircleShape).background(scheme.surfaceContainerHigh.copy(alpha = 0.7f)),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        IconToggleButton(checked = now.shuffle, onCheckedChange = { player.shuffleModeEnabled = it }) {
+            Icon(
+                Icons.Rounded.Shuffle, "Amestecare",
+                tint = if (now.shuffle) scheme.primary else scheme.onSurfaceVariant,
+            )
+        }
+        IconToggleButton(checked = now.repeat != Player.REPEAT_MODE_OFF, onCheckedChange = { cycleRepeat(now, player) }) {
+            Icon(
+                if (now.repeat == Player.REPEAT_MODE_ONE) Icons.Rounded.RepeatOne else Icons.Rounded.Repeat,
+                "Repetare",
+                tint = if (now.repeat != Player.REPEAT_MODE_OFF) scheme.primary else scheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+@Composable
+private fun SquircleButton(onClick: () -> Unit, description: String, icon: androidx.compose.ui.graphics.vector.ImageVector) {
+    Box(
+        Modifier.size(width = 72.dp, height = 60.dp).clip(RoundedCornerShape(24.dp))
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.7f))
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) { Icon(icon, description, Modifier.size(30.dp)) }
+}
+
 @Composable
 private fun Controls(now: NowPlayingState, player: Player) {
     val position = rememberPosition(player)
     var drag by remember(now.uri) { mutableStateOf<Float?>(null) }
     val max = now.duration.coerceAtLeast(1).toFloat()
     val shown = (drag ?: position.value.toFloat()).coerceIn(0f, max)
+    val context = LocalContext.current
+    val summary by produceState<Pair<String, String>?>(null, now.uri) {
+        value = null
+        value = runCatching { loadFormatSummary(context.applicationContext, now.uri ?: return@produceState, now.duration) }.getOrNull()
+    }
+    val (deviceIcon, deviceName) = rememberOutputDevice()
+    var showOutput by remember { mutableStateOf(false) }
+    if (showOutput) OutputSheet { showOutput = false }
+    val casting = CastBridge.state == com.google.android.gms.cast.framework.CastState.CONNECTED || Transmit.connected != null
 
     Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp)) {
         // Se redesenează odată cu poziția, deci minutele rămase sunt la zi.
@@ -712,40 +786,50 @@ private fun Controls(now: NowPlayingState, player: Player) {
                 drag = null
             },
         )
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(formatTime(shown.toLong()), style = MaterialTheme.typography.labelMedium)
+            Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                summary?.let { (line1, _) ->
+                    Text(
+                        line1, style = MaterialTheme.typography.labelSmall, maxLines = 1,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.7f))
+                            .padding(horizontal = 10.dp, vertical = 3.dp),
+                    )
+                }
+            }
             Text(formatTime(now.duration), style = MaterialTheme.typography.labelMedium)
         }
         Row(
-            Modifier.fillMaxWidth().padding(vertical = 8.dp),
-            horizontalArrangement = Arrangement.SpaceEvenly,
+            Modifier.fillMaxWidth().padding(vertical = 12.dp),
+            horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            IconToggleButton(checked = now.shuffle, onCheckedChange = { player.shuffleModeEnabled = it }) {
-                Icon(Icons.Rounded.Shuffle, "Amestecare")
-            }
-            IconButton(onClick = { player.seekToPrevious() }) {
-                Icon(Icons.Rounded.SkipPrevious, "Anterioara", Modifier.size(36.dp))
-            }
-            FilledIconButton(onClick = { togglePlayback(player) }, modifier = Modifier.size(72.dp)) {
-                PlayPauseIcon(now.playing, Modifier.size(36.dp))
-            }
-            IconButton(onClick = { player.seekToNext() }) {
-                Icon(Icons.Rounded.SkipNext, "Următoarea", Modifier.size(36.dp))
-            }
-            IconToggleButton(
-                checked = now.repeat != Player.REPEAT_MODE_OFF,
-                onCheckedChange = {
-                    player.repeatMode = when (now.repeat) {
-                        Player.REPEAT_MODE_OFF -> Player.REPEAT_MODE_ALL
-                        Player.REPEAT_MODE_ALL -> Player.REPEAT_MODE_ONE
-                        else -> Player.REPEAT_MODE_OFF
-                    }
-                },
+            SquircleButton({ player.seekToPrevious() }, "Anterioara", Icons.Rounded.SkipPrevious)
+            Box(
+                Modifier.padding(horizontal = 12.dp).size(width = 112.dp, height = 68.dp)
+                    .clip(RoundedCornerShape(30.dp)).background(MaterialTheme.colorScheme.primary)
+                    .clickable { togglePlayback(player) },
+                contentAlignment = Alignment.Center,
+            ) { PlayPauseIcon(now.playing, Modifier.size(36.dp)) }
+            SquircleButton({ player.seekToNext() }, "Următoarea", Icons.Rounded.SkipNext)
+        }
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            ShuffleRepeatPill(now, player)
+            Row(
+                Modifier.weight(1f).padding(start = 12.dp).clip(CircleShape).clickable { showOutput = true }.padding(8.dp),
+                horizontalArrangement = Arrangement.End,
+                verticalAlignment = Alignment.CenterVertically,
             ) {
+                Text(
+                    "Se redă pe $deviceName", style = MaterialTheme.typography.labelMedium, maxLines = 1,
+                    overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.weight(1f, fill = false),
+                )
                 Icon(
-                    if (now.repeat == Player.REPEAT_MODE_ONE) Icons.Rounded.RepeatOne else Icons.Rounded.Repeat,
-                    "Repetare",
+                    if (casting) Icons.Rounded.CastConnected else deviceIcon, null,
+                    Modifier.padding(start = 8.dp).size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }

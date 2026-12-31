@@ -75,7 +75,6 @@ fun SettingsScreen(settings: Settings, onClose: () -> Unit) {
                 }
 
                 Group("Aspect") {
-                    Choice("Stil aplicație", AppTheme.entries, settings.appTheme, { it.label }) { settings.appTheme = it }
                 Choice("Temă", ThemeMode.entries, settings.theme, { it.label }) { settings.theme = it }
                     Toggle("Negru pur", "Fundal complet negru în tema întunecată", settings.pureBlack) {
                         settings.pureBlack = it
@@ -84,9 +83,6 @@ fun SettingsScreen(settings: Settings, onClose: () -> Unit) {
                         Toggle("Material You", "Culori din imaginea de fundal a telefonului", settings.dynamicColor) {
                             settings.dynamicColor = it
                         }
-                    }
-                    if (settings.appTheme == AppTheme.MATERIAL && !(Build.VERSION.SDK_INT >= 31 && settings.dynamicColor)) {
-                        Choice("Culoare de accent", Accent.entries, settings.accent, { it.label }) { settings.accent = it }
                     }
                     Toggle("Culori din copertă", "Pentru ecranul de redare și mini-player", settings.coverColors) {
                         settings.coverColors = it
@@ -216,7 +212,7 @@ fun SettingsScreen(settings: Settings, onClose: () -> Unit) {
 /** Un grup de setări: în One UI apare ca un card rotunjit sub titlu. */
 @Composable
 private fun Group(title: String, content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
-    val oneUi = Settings.get(androidx.compose.ui.platform.LocalContext.current).appTheme == AppTheme.ONEUI
+    val oneUi = true
     Section(title)
     if (oneUi) {
         androidx.compose.material3.Surface(
