@@ -754,16 +754,6 @@ private fun Controls(now: NowPlayingState, player: Player) {
     var drag by remember(now.uri) { mutableStateOf<Float?>(null) }
     val max = now.duration.coerceAtLeast(1).toFloat()
     val shown = (drag ?: position.value.toFloat()).coerceIn(0f, max)
-    val context = LocalContext.current
-    val summary by produceState<Pair<String, String>?>(null, now.uri) {
-        value = null
-        value = runCatching { loadFormatSummary(context.applicationContext, now.uri ?: return@produceState, now.duration) }.getOrNull()
-    }
-    val (deviceIcon, deviceName) = rememberOutputDevice()
-    var showOutput by remember { mutableStateOf(false) }
-    if (showOutput) OutputSheet { showOutput = false }
-    val casting = CastBridge.state == com.google.android.gms.cast.framework.CastState.CONNECTED || Transmit.connected != null
-
     Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp)) {
         // Se redesenează odată cu poziția, deci minutele rămase sunt la zi.
         if (SleepTimer.endsAt > 0) {
@@ -786,19 +776,8 @@ private fun Controls(now: NowPlayingState, player: Player) {
                 drag = null
             },
         )
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Text(formatTime(shown.toLong()), style = MaterialTheme.typography.labelMedium)
-            Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                summary?.let { (line1, _) ->
-                    Text(
-                        line1, style = MaterialTheme.typography.labelSmall, maxLines = 1,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.7f))
-                            .padding(horizontal = 10.dp, vertical = 3.dp),
-                    )
-                }
-            }
             Text(formatTime(now.duration), style = MaterialTheme.typography.labelMedium)
         }
         Row(
@@ -814,24 +793,6 @@ private fun Controls(now: NowPlayingState, player: Player) {
                 contentAlignment = Alignment.Center,
             ) { PlayPauseIcon(now.playing, Modifier.size(36.dp)) }
             SquircleButton({ player.seekToNext() }, "Următoarea", Icons.Rounded.SkipNext)
-        }
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            ShuffleRepeatPill(now, player)
-            Row(
-                Modifier.weight(1f).padding(start = 12.dp).clip(CircleShape).clickable { showOutput = true }.padding(8.dp),
-                horizontalArrangement = Arrangement.End,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    "Se redă pe $deviceName", style = MaterialTheme.typography.labelMedium, maxLines = 1,
-                    overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.weight(1f, fill = false),
-                )
-                Icon(
-                    if (casting) Icons.Rounded.CastConnected else deviceIcon, null,
-                    Modifier.padding(start = 8.dp).size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
         }
     }
 }
