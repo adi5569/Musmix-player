@@ -107,6 +107,9 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.foundation.background
 import androidx.compose.material.icons.rounded.Headphones
+import androidx.compose.material.icons.rounded.Tv
+import androidx.compose.material.icons.rounded.Speaker
+import androidx.compose.material.icons.rounded.PhoneAndroid
 import androidx.compose.material.icons.rounded.Lyrics
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.draw.alpha
@@ -368,10 +371,10 @@ private fun PlayerTopBar(
     Row(Modifier.padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         IconButton(onClick = onClose) { Icon(Icons.Rounded.KeyboardArrowDown, "Închide") }
         // În portret coada se deschide din panoul de jos, deci butonul ei dispare, iar Transmite ia locul lui.
-        if (queueButton) TransmitButton() else Spacer(Modifier.width(48.dp))
+        if (queueButton) TransmitButton()
         Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
             if (title == "Se redă") {
-                PlayerModePill(lyricsOn, trackUri, trackDuration, onFormat) { wantLyrics -> if (wantLyrics != lyricsOn) onLyrics() }
+                PlayerHeaderPills(lyricsOn, trackUri, trackDuration, onFormat, onLyrics)
             } else {
                 Text(title, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
             }
@@ -750,33 +753,88 @@ private fun Controls(now: NowPlayingState, player: Player) {
 }
 
 
+/** Dispozitivul pe care iese sunetul acum: pictograma și numele lui. */
+@Composable
+private fun rememberOutputDevice(): Pair<androidx.compose.ui.graphics.vector.ImageVector, String> {
+    val context = LocalContext.current
+    val audio = remember { context.getSystemService(android.media.AudioManager::class.java) }
+    fun read(): Pair<androidx.compose.ui.graphics.vector.ImageVector, String> {
+        val devices = audio.getDevices(android.media.AudioManager.GET_DEVICES_OUTPUTS)
+        // Cel mai „îndepărtat de telefon" dispozitiv conectat este cel pe care iese sunetul.
+        val order = listOf(8, 26, 27, 30, 23, 22, 3, 4, 11, 9, 2)
+        val device = order.firstNotNullOfOrNull { type -> devices.firstOrNull { it.type == type } }
+        val name = device?.productName?.toString().orEmpty()
+        val speakerLike = Regex("speaker|boxă|boxa|soundbar|jbl|echo|home|sound", RegexOption.IGNORE_CASE).containsMatchIn(name)
+        val icon = when (device?.type) {
+            2, null -> Icons.Rounded.PhoneAndroid
+            9 -> Icons.Rounded.Tv
+            27 -> Icons.Rounded.Speaker
+            8, 26, 30 -> if (speakerLike) Icons.Rounded.Speaker else Icons.Rounded.Headphones
+            else -> Icons.Rounded.Headphones
+        }
+        return icon to name.ifBlank { if (device?.type == 2 || device == null) "Difuzorul telefonului" else "Dispozitiv audio" }
+    }
+    var current by remember { mutableStateOf(read()) }
+    androidx.compose.runtime.DisposableEffect(audio) {
+        val callback = object : android.media.AudioDeviceCallback() {
+            override fun onAudioDevicesAdded(addedDevices: Array<out android.media.AudioDeviceInfo>?) { current = read() }
+            override fun onAudioDevicesRemoved(removedDevices: Array<out android.media.AudioDeviceInfo>?) { current = read() }
+        }
+        audio.registerAudioDeviceCallback(callback, null)
+        onDispose { audio.unregisterAudioDeviceCallback(callback) }
+    }
+    return current
+}
+
+/** Cerc mic de lângă pastilă. */
+@Composable
+private fun HeaderCircle(selected: Boolean, description: String, onClick: () -> Unit, icon: @Composable () -> Unit) {
+    val container by androidx.compose.animation.animateColorAsState(
+        if (selected) MaterialTheme.colorScheme.secondaryContainer
+        else MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.6f),
+        label = "circleBackground",
+    )
+    Box(
+        Modifier.size(40.dp).clip(CircleShape).background(container).clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) { icon() }
+}
+
 /**
- * Pastilă unică: în stânga formatul piesei (codec, bitrate, frecvență, sursă), în dreapta cele două moduri,
- * copertă (căști) sau versuri. Atingerea textului deschide detaliile formatului.
+ * În mijloc pastila cu formatul piesei (codec, bitrate, frecvență, sursă). În stânga un cerc pentru versuri
+ * (apăsat = versurile sunt afișate), în dreapta un cerc cu dispozitivul de ieșire, care deschide comutatorul de ieșire.
  */
 @Composable
-private fun PlayerModePill(
+private fun PlayerHeaderPills(
     lyricsOn: Boolean,
     trackUri: String?,
     trackDuration: Long,
     onFormat: () -> Unit,
-    onSelect: (Boolean) -> Unit,
+    onLyrics: () -> Unit,
 ) {
     val context = LocalContext.current
     val summary by produceState<Pair<String, String>?>(null, trackUri) {
         value = null
         value = trackUri?.let { runCatching { loadFormatSummary(context.applicationContext, it, trackDuration) }.getOrNull() }
     }
-    Surface(
-        shape = CircleShape,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.6f),
-        contentColor = MaterialTheme.colorScheme.onSurface,
-    ) {
-        Row(Modifier.padding(3.dp), verticalAlignment = Alignment.CenterVertically) {
-            summary?.let { (line1, line2) ->
+    val (deviceIcon, deviceName) = rememberOutputDevice()
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        HeaderCircle(lyricsOn, "Versuri", onLyrics) {
+            Icon(
+                Icons.Rounded.Lyrics, if (lyricsOn) "Ascunde versurile" else "Arată versurile", Modifier.size(20.dp),
+                tint = if (lyricsOn) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        summary?.let { (line1, line2) ->
+            Surface(
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.6f),
+                contentColor = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.weight(1f, fill = false),
+            ) {
                 Column(
-                    Modifier.weight(1f, fill = false).clip(CircleShape).clickable(onClick = onFormat)
-                        .padding(start = 12.dp, end = 8.dp),
+                    Modifier.clickable(onClick = onFormat).padding(horizontal = 16.dp, vertical = 4.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Text(line1, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(
@@ -784,29 +842,16 @@ private fun PlayerModePill(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                Box(Modifier.width(1.dp).height(24.dp).background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.2f)))
-                Spacer(Modifier.width(4.dp))
             }
-            listOf(false to Icons.Rounded.Headphones, true to Icons.Rounded.Lyrics).forEach { (isLyrics, icon) ->
-                val selected = lyricsOn == isLyrics
-                val container by androidx.compose.animation.animateColorAsState(
-                    if (selected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent,
-                    label = "modeBackground",
-                )
-                Box(
-                    Modifier.size(width = 44.dp, height = 32.dp).clip(CircleShape).background(container)
-                        .clickable { onSelect(isLyrics) },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        icon,
-                        if (isLyrics) "Versuri" else "Coperta",
-                        Modifier.size(20.dp),
-                        tint = if (selected) MaterialTheme.colorScheme.onSecondaryContainer
-                        else MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
+        }
+        HeaderCircle(false, deviceName, {
+            runCatching {
+                val intent = if (android.os.Build.VERSION.SDK_INT >= 29) android.content.Intent(android.provider.Settings.Panel.ACTION_VOLUME)
+                else android.content.Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS)
+                context.startActivity(intent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
             }
+        }) {
+            Icon(deviceIcon, deviceName, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
