@@ -106,6 +106,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.foundation.background
+import androidx.compose.material.icons.rounded.CastConnected
 import androidx.compose.material.icons.rounded.Headphones
 import androidx.compose.material.icons.rounded.Tv
 import androidx.compose.material.icons.rounded.Speaker
@@ -371,7 +372,6 @@ private fun PlayerTopBar(
     Row(Modifier.padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         IconButton(onClick = onClose) { Icon(Icons.Rounded.KeyboardArrowDown, "Închide") }
         // În portret coada se deschide din panoul de jos, deci butonul ei dispare, iar Transmite ia locul lui.
-        if (queueButton) TransmitButton()
         Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
             if (title == "Se redă") {
                 PlayerHeaderPills(lyricsOn, trackUri, trackDuration, onFormat, onLyrics)
@@ -383,7 +383,7 @@ private fun PlayerTopBar(
             IconToggleButton(checked = queueOpen, onCheckedChange = onQueue) {
                 Icon(Icons.AutoMirrored.Rounded.QueueMusic, "Coada de redare")
             }
-        } else TransmitButton()
+        }
         PlayerMenu(onAddToPlaylist, onFormat)
     }
 }
@@ -818,6 +818,8 @@ private fun PlayerHeaderPills(
         value = trackUri?.let { runCatching { loadFormatSummary(context.applicationContext, it, trackDuration) }.getOrNull() }
     }
     val (deviceIcon, deviceName) = rememberOutputDevice()
+    var showOutput by remember { mutableStateOf(false) }
+    if (showOutput) OutputSheet { showOutput = false }
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         HeaderCircle(lyricsOn, "Versuri", onLyrics) {
             Icon(
@@ -844,14 +846,13 @@ private fun PlayerHeaderPills(
                 }
             }
         }
-        HeaderCircle(false, deviceName, {
-            runCatching {
-                val intent = if (android.os.Build.VERSION.SDK_INT >= 29) android.content.Intent(android.provider.Settings.Panel.ACTION_VOLUME)
-                else android.content.Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS)
-                context.startActivity(intent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
-            }
-        }) {
-            Icon(deviceIcon, deviceName, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        val casting = CastBridge.state == com.google.android.gms.cast.framework.CastState.CONNECTED || Transmit.connected != null
+        HeaderCircle(casting, "Ieșire audio", { showOutput = true }) {
+            Icon(
+                if (casting) Icons.Rounded.CastConnected else deviceIcon,
+                "Ieșire audio: $deviceName", Modifier.size(20.dp),
+                tint = if (casting) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }

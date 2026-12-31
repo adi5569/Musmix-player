@@ -56,21 +56,9 @@ object Transmit {
     }
 }
 
-/** Butonul „Transmite” din ecranul de redare: Chromecast, DLNA și Roku. */
+/** Transmite: Chromecast, DLNA și Roku. Se afișează în foaia „Ieșire audio". */
 @Composable
-fun TransmitButton() {
-    val context = LocalContext.current
-    remember { CastBridge.init(context) }
-    var open by remember { mutableStateOf(false) }
-    val casting = CastBridge.state == CastState.CONNECTED || Transmit.connected != null
-    IconButton(onClick = { open = true }) {
-        Icon(if (casting) Icons.Rounded.CastConnected else Icons.Rounded.Cast, "Transmite pe alt dispozitiv")
-    }
-    if (open) TransmitDialog { open = false }
-}
-
-@Composable
-private fun TransmitDialog(onDismiss: () -> Unit) {
+fun TransmitPanel(onDone: () -> Unit) {
     val context = LocalContext.current
     val cast = remember { CastBridge.init(context) }
     var routes by remember { mutableStateOf(emptyList<MediaRouter.RouteInfo>()) }
@@ -117,63 +105,53 @@ private fun TransmitDialog(onDismiss: () -> Unit) {
     val connected = chromecast || target != null
     val name = target?.name ?: CastBridge.deviceName ?: "Chromecast"
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(if (connected) "Transmiți pe $name" else "Transmite pe") },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState())) {
-                if (connected) {
-                    Text("Muzica se redă pe dispozitivul de la distanță. Telefonul rămâne telecomanda.")
-                } else {
-                    if (routes.isNotEmpty()) Heading("Chromecast")
-                    routes.forEach { route ->
-                        ListItem(
-                            headlineContent = { Text(route.name) },
-                            supportingContent = route.description?.takeIf { it.isNotBlank() }?.let { { Text(it) } },
-                            modifier = Modifier.clickable {
-                                route.select()
-                                onDismiss()
-                            },
-                        )
-                    }
-                    if (found.isNotEmpty()) Heading("Alte dispozitive")
-                    found.forEach { device ->
-                        ListItem(
-                            headlineContent = { Text(device.name) },
-                            supportingContent = { Text(device.kind.label) },
-                            modifier = Modifier.clickable {
-                                Transmit.connect(device)
-                                onDismiss()
-                            },
-                        )
-                    }
-                    when {
-                        routes.isEmpty() && found.isEmpty() && searching -> Text("Caut dispozitive…")
-                        routes.isEmpty() && found.isEmpty() ->
-                            Text("Nu am găsit niciun dispozitiv. Telefonul și dispozitivul trebuie să fie în aceeași rețea Wi-Fi.")
-                        searching -> Text("Mai caut…", Modifier.padding(top = 8.dp), style = MaterialTheme.typography.bodySmall)
-                    }
-                }
+    Column {
+        Heading(if (connected) "Transmiți pe $name" else "Transmite pe")
+        if (connected) {
+            Text("Muzica se redă pe dispozitivul de la distanță. Telefonul rămâne telecomanda.")
+            TextButton(onClick = {
+                if (target != null) Transmit.disconnect() else CastBridge.endSession()
+                onDone()
+            }) { Text("Oprește transmiterea") }
+        } else {
+            routes.forEach { route ->
+                ListItem(
+                    headlineContent = { Text(route.name) },
+                    supportingContent = route.description?.takeIf { it.isNotBlank() }?.let { { Text("Chromecast • $it") } }
+                        ?: { Text("Chromecast") },
+                    leadingContent = { Icon(Icons.Rounded.Cast, null) },
+                    colors = androidx.compose.material3.ListItemDefaults.colors(containerColor = androidx.compose.ui.graphics.Color.Transparent),
+                    modifier = Modifier.clickable {
+                        route.select()
+                        onDone()
+                    },
+                )
             }
-        },
-        confirmButton = {
-            if (connected) {
-                TextButton(onClick = {
-                    if (target != null) Transmit.disconnect() else CastBridge.endSession()
-                    onDismiss()
-                }) { Text("Oprește transmiterea") }
-            } else {
-                TextButton(onClick = onDismiss) { Text("Închide") }
+            found.forEach { device ->
+                ListItem(
+                    headlineContent = { Text(device.name) },
+                    supportingContent = { Text(device.kind.label) },
+                    leadingContent = { Icon(Icons.Rounded.Cast, null) },
+                    colors = androidx.compose.material3.ListItemDefaults.colors(containerColor = androidx.compose.ui.graphics.Color.Transparent),
+                    modifier = Modifier.clickable {
+                        Transmit.connect(device)
+                        onDone()
+                    },
+                )
             }
-        },
-        dismissButton = {
-            if (!connected) TextButton(onClick = { round++ }, enabled = !searching) { Text("Caută din nou") }
-        },
-    )
+            when {
+                routes.isEmpty() && found.isEmpty() && searching -> Text("Caut dispozitive…")
+                routes.isEmpty() && found.isEmpty() ->
+                    Text("Nu am găsit niciun dispozitiv. Telefonul și dispozitivul trebuie să fie în aceeași rețea Wi-Fi.")
+                searching -> Text("Mai caut…", Modifier.padding(top = 8.dp), style = MaterialTheme.typography.bodySmall)
+            }
+            TextButton(onClick = { round++ }, enabled = !searching) { Text("Caută din nou") }
+        }
+    }
 }
 
 @Composable
-private fun Heading(text: String) {
+internal fun Heading(text: String) {
     Text(
         text,
         style = MaterialTheme.typography.titleSmall,
