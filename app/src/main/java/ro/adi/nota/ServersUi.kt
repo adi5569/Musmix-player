@@ -48,7 +48,7 @@ fun ServerSection() {
     var adding by remember { mutableStateOf(false) }
 
     store.servers.forEach { server ->
-        ListItem(
+        ListItem(colors = androidx.compose.material3.ListItemDefaults.colors(containerColor = androidx.compose.ui.graphics.Color.Transparent), 
             headlineContent = { Text(server.title) },
             supportingContent = {
                 val status = store.status[server.id]
@@ -58,7 +58,7 @@ fun ServerSection() {
             modifier = Modifier.clickable { editing = server },
         )
     }
-    ListItem(
+    ListItem(colors = androidx.compose.material3.ListItemDefaults.colors(containerColor = androidx.compose.ui.graphics.Color.Transparent), 
         headlineContent = { Text("Adaugă server") },
         supportingContent = { Text("FTP, SMB sau WebDAV") },
         leadingContent = { Icon(Icons.Rounded.Add, null) },

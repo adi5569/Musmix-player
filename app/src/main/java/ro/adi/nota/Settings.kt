@@ -10,6 +10,9 @@ const val SETTINGS_PREFS = "settings"
 
 enum class ThemeMode(val label: String) { SYSTEM("Sistem"), LIGHT("Luminoasă"), DARK("Întunecată") }
 
+/** Stilul general al aplicației: Material 3 sau inspirat din One UI 9 de la Samsung. */
+enum class AppTheme(val label: String) { MATERIAL("Material 3"), ONEUI("One UI 9") }
+
 enum class MiniPlayerStyle(val label: String) { PILL("Pastilă"), BAR("Bară") }
 
 /** Culoarea de accent când Material You e oprit; portocaliul e cel de la început. */
@@ -48,6 +51,7 @@ class Settings private constructor(context: Context) {
 
     var source by choice("source", LibrarySource.COMBINED)
     var theme by choice("theme", ThemeMode.SYSTEM)
+    var appTheme by choice("appTheme", AppTheme.MATERIAL)
     var pureBlack by flag("pureBlack", false)
     var dynamicColor by flag("dynamicColor", true)
     var coverColors by flag("coverColors", true)

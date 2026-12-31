@@ -69,139 +69,163 @@ fun SettingsScreen(settings: Settings, onClose: () -> Unit) {
                 Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState())
                     .navigationBarsPadding().padding(bottom = 24.dp)
             ) {
-                Section("Sursa muzicii")
-                Choice("Afișează", LibrarySource.entries, settings.source, { it.label }) { settings.source = it }
-                ServerSection()
-
-                Section("Aspect")
-                Choice("Temă", ThemeMode.entries, settings.theme, { it.label }) { settings.theme = it }
-                Toggle("Negru pur", "Fundal complet negru în tema întunecată", settings.pureBlack) {
-                    settings.pureBlack = it
+                Group("Sursa muzicii") {
+                    Choice("Afișează", LibrarySource.entries, settings.source, { it.label }) { settings.source = it }
+                    ServerSection()
                 }
-                if (Build.VERSION.SDK_INT >= 31) {
-                    Toggle("Material You", "Culori din imaginea de fundal a telefonului", settings.dynamicColor) {
-                        settings.dynamicColor = it
+
+                Group("Aspect") {
+                    Choice("Stil aplicație", AppTheme.entries, settings.appTheme, { it.label }) { settings.appTheme = it }
+                Choice("Temă", ThemeMode.entries, settings.theme, { it.label }) { settings.theme = it }
+                    Toggle("Negru pur", "Fundal complet negru în tema întunecată", settings.pureBlack) {
+                        settings.pureBlack = it
+                    }
+                    if (Build.VERSION.SDK_INT >= 31) {
+                        Toggle("Material You", "Culori din imaginea de fundal a telefonului", settings.dynamicColor) {
+                            settings.dynamicColor = it
+                        }
+                    }
+                    if (settings.appTheme == AppTheme.MATERIAL && !(Build.VERSION.SDK_INT >= 31 && settings.dynamicColor)) {
+                        Choice("Culoare de accent", Accent.entries, settings.accent, { it.label }) { settings.accent = it }
+                    }
+                    Toggle("Culori din copertă", "Pentru ecranul de redare și mini-player", settings.coverColors) {
+                        settings.coverColors = it
                     }
                 }
-                if (!(Build.VERSION.SDK_INT >= 31 && settings.dynamicColor)) {
-                    Choice("Culoare de accent", Accent.entries, settings.accent, { it.label }) { settings.accent = it }
-                }
-                Toggle("Culori din copertă", "Pentru ecranul de redare și mini-player", settings.coverColors) {
-                    settings.coverColors = it
+
+                Group("Player") {
+                    Choice("Ecran de redare", PlayerStyle.entries, settings.playerStyle, { it.label }) {
+                        settings.playerStyle = it
+                    }
+                    Toggle("Animație de lavă", "Fundal în mișcare pe ecranul de redare, în culorile copertei", settings.lava) {
+                        settings.lava = it
+                    }
+                    Toggle("Culori ambientale", "Fundal de lavă în mișcare pe pagini, în culorile copertei sau avatarului", settings.ambient) {
+                        settings.ambient = it
+                    }
+                    Choice("Mini-player", MiniPlayerStyle.entries, settings.miniPlayer, { it.label }) {
+                        settings.miniPlayer = it
+                    }
+                    Choice("Bara de progres", SeekBarStyle.entries, settings.seekBar, { it.label }) {
+                        settings.seekBar = it
+                    }
                 }
 
-                Section("Player")
-                Choice("Ecran de redare", PlayerStyle.entries, settings.playerStyle, { it.label }) {
-                    settings.playerStyle = it
-                }
-                Toggle("Animație de lavă", "Fundal în mișcare pe ecranul de redare, în culorile copertei", settings.lava) {
-                    settings.lava = it
-                }
-                Toggle("Culori ambientale", "Fundal de lavă în mișcare pe pagini, în culorile copertei sau avatarului", settings.ambient) {
-                    settings.ambient = it
-                }
-                Choice("Mini-player", MiniPlayerStyle.entries, settings.miniPlayer, { it.label }) {
-                    settings.miniPlayer = it
-                }
-                Choice("Bara de progres", SeekBarStyle.entries, settings.seekBar, { it.label }) {
-                    settings.seekBar = it
-                }
-
-                Section("Notificare")
-                Choice("Imagine", NotificationArt.entries, settings.notificationArt, { it.label }) {
-                    settings.notificationArt = it
-                }
-                Choice(
-                    "Butoane în plus",
-                    NotificationButtons.entries,
-                    settings.notificationButtons,
-                    { it.label },
-                ) { settings.notificationButtons = it }
-                Text(
-                    "Forma cardului de notificare este stabilită de Android.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-                )
-
-                Section("Redare și bibliotecă")
-                Toggle("Pauză la scoaterea căștilor", "Și la deconectarea Bluetooth", settings.pauseOnUnplug) {
-                    settings.pauseOnUnplug = it
-                }
-                Choice("Crossfade între piese", CrossfadeLength.entries, settings.crossfade, { it.label }) {
-                    settings.crossfade = it
-                }
-                if (settings.crossfade != CrossfadeLength.OFF) {
-                    Toggle(
-                        "Mixare inteligentă",
-                        "Începe piesa următoare acolo unde se termină cu adevărat sunetul și sare peste liniștea de la început. Doar pentru fișiere locale",
-                        settings.smartMix,
-                    ) { settings.smartMix = it }
-                }
-                Toggle("Reia ultima coadă", "La pornire, în pauză, de unde ai rămas", settings.resumeQueue) {
-                    settings.resumeQueue = it
-                }
-                Toggle("Ascunde sunetele scurte", "Fișierele sub 30 de secunde", settings.hideShort) {
-                    settings.hideShort = it
-                }
-                Choice("Fila de pornire", StartTab.entries, settings.startTab, { it.label }) {
-                    settings.startTab = it
+                Group("Notificare") {
+                    Choice("Imagine", NotificationArt.entries, settings.notificationArt, { it.label }) {
+                        settings.notificationArt = it
+                    }
+                    Choice(
+                        "Butoane în plus",
+                        NotificationButtons.entries,
+                        settings.notificationButtons,
+                        { it.label },
+                    ) { settings.notificationButtons = it }
+                    Text(
+                        "Forma cardului de notificare este stabilită de Android.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                    )
                 }
 
-                Section("Versuri")
-                Toggle("Descarcă versuri automat", "Din LRCLIB, gratuit. Trimite doar titlul, artistul și durata", settings.lyricsAuto) {
-                    settings.lyricsAuto = it
+                Group("Redare și bibliotecă") {
+                    Toggle("Pauză la scoaterea căștilor", "Și la deconectarea Bluetooth", settings.pauseOnUnplug) {
+                        settings.pauseOnUnplug = it
+                    }
+                    Choice("Crossfade între piese", CrossfadeLength.entries, settings.crossfade, { it.label }) {
+                        settings.crossfade = it
+                    }
+                    if (settings.crossfade != CrossfadeLength.OFF) {
+                        Toggle(
+                            "Mixare inteligentă",
+                            "Începe piesa următoare acolo unde se termină cu adevărat sunetul și sare peste liniștea de la început. Doar pentru fișiere locale",
+                            settings.smartMix,
+                        ) { settings.smartMix = it }
+                    }
+                    Toggle("Reia ultima coadă", "La pornire, în pauză, de unde ai rămas", settings.resumeQueue) {
+                        settings.resumeQueue = it
+                    }
+                    Toggle("Ascunde sunetele scurte", "Fișierele sub 30 de secunde", settings.hideShort) {
+                        settings.hideShort = it
+                    }
+                    Choice("Fila de pornire", StartTab.entries, settings.startTab, { it.label }) {
+                        settings.startTab = it
+                    }
                 }
-                Choice("Mărime text", LyricsSize.entries, settings.lyricsSize, { it.label }) { settings.lyricsSize = it }
-                Choice("Aliniere", LyricsAlign.entries, settings.lyricsAlign, { it.label }) { settings.lyricsAlign = it }
-                Toggle("Estompează liniile inactive", "Doar pe Android 12 sau mai nou", settings.lyricsBlur) {
-                    settings.lyricsBlur = it
-                }
-                ListItem(
-                    headlineContent = { Text("Sincronizare") },
-                    supportingContent = {
-                        Column {
-                            Text("%+.1f s. Pozitiv = versurile apar mai devreme".format(settings.lyricsOffset / 1000f))
-                            androidx.compose.material3.Slider(
-                                value = settings.lyricsOffset.toFloat(),
-                                onValueChange = { settings.lyricsOffset = (it / 100f).roundToInt() * 100 },
-                                valueRange = -3000f..3000f,
-                            )
-                        }
-                    },
-                )
 
-                Section("Despre")
-                ListItem(headlineContent = { Text("Musmix player") }, supportingContent = { Text("Versiunea $version") })
-                var showLog by remember { mutableStateOf(false) }
-                ListItem(
-                    headlineContent = { Text("Jurnal de diagnostic") },
-                    supportingContent = { Text("Ajută la găsirea problemelor de redare") },
-                    modifier = Modifier.clickable { showLog = true },
-                )
-                if (showLog) {
-                    AlertDialog(
-                        onDismissRequest = { showLog = false },
-                        title = { Text("Jurnal de diagnostic") },
-                        text = {
-                            Column(Modifier.verticalScroll(rememberScrollState())) {
-                                Text(Diag.text(), style = MaterialTheme.typography.bodySmall)
+                Group("Versuri") {
+                    Toggle("Descarcă versuri automat", "Din LRCLIB, gratuit. Trimite doar titlul, artistul și durata", settings.lyricsAuto) {
+                        settings.lyricsAuto = it
+                    }
+                    Choice("Mărime text", LyricsSize.entries, settings.lyricsSize, { it.label }) { settings.lyricsSize = it }
+                    Choice("Aliniere", LyricsAlign.entries, settings.lyricsAlign, { it.label }) { settings.lyricsAlign = it }
+                    Toggle("Estompează liniile inactive", "Doar pe Android 12 sau mai nou", settings.lyricsBlur) {
+                        settings.lyricsBlur = it
+                    }
+                    ListItem(colors = androidx.compose.material3.ListItemDefaults.colors(containerColor = androidx.compose.ui.graphics.Color.Transparent), 
+                        headlineContent = { Text("Sincronizare") },
+                        supportingContent = {
+                            Column {
+                                Text("%+.1f s. Pozitiv = versurile apar mai devreme".format(settings.lyricsOffset / 1000f))
+                                androidx.compose.material3.Slider(
+                                    value = settings.lyricsOffset.toFloat(),
+                                    onValueChange = { settings.lyricsOffset = (it / 100f).roundToInt() * 100 },
+                                    valueRange = -3000f..3000f,
+                                )
                             }
-                        },
-                        confirmButton = {
-                            TextButton(onClick = {
-                                val clip = context.getSystemService(android.content.ClipboardManager::class.java)
-                                clip.setPrimaryClip(android.content.ClipData.newPlainText("jurnal", Diag.text()))
-                                android.widget.Toast.makeText(context, "Copiat", android.widget.Toast.LENGTH_SHORT).show()
-                            }) { Text("Copiază") }
-                        },
-                        dismissButton = {
-                            TextButton(onClick = { Diag.clear(); showLog = false }) { Text("Șterge") }
                         },
                     )
                 }
+
+                Group("Despre") {
+                    ListItem(colors = androidx.compose.material3.ListItemDefaults.colors(containerColor = androidx.compose.ui.graphics.Color.Transparent), headlineContent = { Text("Musmix player") }, supportingContent = { Text("Versiunea $version") })
+                    var showLog by remember { mutableStateOf(false) }
+                    ListItem(colors = androidx.compose.material3.ListItemDefaults.colors(containerColor = androidx.compose.ui.graphics.Color.Transparent), 
+                        headlineContent = { Text("Jurnal de diagnostic") },
+                        supportingContent = { Text("Ajută la găsirea problemelor de redare") },
+                        modifier = Modifier.clickable { showLog = true },
+                    )
+                    if (showLog) {
+                        AlertDialog(
+                            onDismissRequest = { showLog = false },
+                            title = { Text("Jurnal de diagnostic") },
+                            text = {
+                                Column(Modifier.verticalScroll(rememberScrollState())) {
+                                    Text(Diag.text(), style = MaterialTheme.typography.bodySmall)
+                                }
+                            },
+                            confirmButton = {
+                                TextButton(onClick = {
+                                    val clip = context.getSystemService(android.content.ClipboardManager::class.java)
+                                    clip.setPrimaryClip(android.content.ClipData.newPlainText("jurnal", Diag.text()))
+                                    android.widget.Toast.makeText(context, "Copiat", android.widget.Toast.LENGTH_SHORT).show()
+                                }) { Text("Copiază") }
+                            },
+                            dismissButton = {
+                                TextButton(onClick = { Diag.clear(); showLog = false }) { Text("Șterge") }
+                            },
+                        )
+                    }
+                }
             }
         }
+    }
+}
+
+/** Un grup de setări: în One UI apare ca un card rotunjit sub titlu. */
+@Composable
+private fun Group(title: String, content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
+    val oneUi = Settings.get(androidx.compose.ui.platform.LocalContext.current).appTheme == AppTheme.ONEUI
+    Section(title)
+    if (oneUi) {
+        androidx.compose.material3.Surface(
+            Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+            shape = MaterialTheme.shapes.large,
+            color = MaterialTheme.colorScheme.surfaceContainer,
+        ) { Column(Modifier.padding(vertical = 6.dp), content = content) }
+    } else {
+        Column(content = content)
     }
 }
 
@@ -217,7 +241,7 @@ private fun Section(title: String) {
 
 @Composable
 private fun Toggle(title: String, subtitle: String, checked: Boolean, onChange: (Boolean) -> Unit) {
-    ListItem(
+    ListItem(colors = androidx.compose.material3.ListItemDefaults.colors(containerColor = androidx.compose.ui.graphics.Color.Transparent), 
         headlineContent = { Text(title) },
         supportingContent = { Text(subtitle) },
         trailingContent = { Switch(checked = checked, onCheckedChange = onChange) },

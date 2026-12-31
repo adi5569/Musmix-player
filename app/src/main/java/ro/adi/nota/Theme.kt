@@ -5,7 +5,11 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Shapes
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
@@ -62,6 +66,50 @@ private fun accentColors(accent: Accent, dark: Boolean): ColorScheme {
     }
 }
 
+// One UI 9: fundal gri deschis cu carduri albe, sau negru cu carduri gri închis; accent albastru Samsung.
+private fun oneUiColors(dark: Boolean): ColorScheme = if (dark) {
+    darkColorScheme(
+        primary = Color(0xFF6EA8FF),
+        onPrimary = Color(0xFF00255A),
+        primaryContainer = Color(0xFF1E3A66),
+        onPrimaryContainer = Color(0xFFD6E4FF),
+        secondaryContainer = Color(0xFF263447),
+        onSecondaryContainer = Color(0xFFD6E4FA),
+        background = Color.Black,
+        surface = Color.Black,
+        surfaceContainerLowest = Color.Black,
+        surfaceContainerLow = Color(0xFF121214),
+        surfaceContainer = Color(0xFF1B1B1D),
+        surfaceContainerHigh = Color(0xFF242427),
+        surfaceContainerHighest = Color(0xFF2E2E32),
+    )
+} else {
+    lightColorScheme(
+        primary = Color(0xFF2E7BEB),
+        onPrimary = Color.White,
+        primaryContainer = Color(0xFFD9E8FF),
+        onPrimaryContainer = Color(0xFF0A2547),
+        secondaryContainer = Color(0xFFDCE8FA),
+        onSecondaryContainer = Color(0xFF10243D),
+        background = Color(0xFFF4F4F6),
+        surface = Color(0xFFF4F4F6),
+        surfaceContainerLowest = Color.White,
+        surfaceContainerLow = Color(0xFFFAFAFB),
+        surfaceContainer = Color.White,
+        surfaceContainerHigh = Color(0xFFEBEBEF),
+        surfaceContainerHighest = Color(0xFFE2E2E7),
+    )
+}
+
+/** Colțuri mari și rotunjite, ca în One UI. */
+private val OneUiShapes = Shapes(
+    extraSmall = RoundedCornerShape(8.dp),
+    small = RoundedCornerShape(14.dp),
+    medium = RoundedCornerShape(22.dp),
+    large = RoundedCornerShape(28.dp),
+    extraLarge = RoundedCornerShape(36.dp),
+)
+
 @Composable
 fun MusixTheme(content: @Composable () -> Unit) {
     val context = LocalContext.current
@@ -71,10 +119,22 @@ fun MusixTheme(content: @Composable () -> Unit) {
         ThemeMode.LIGHT -> false
         ThemeMode.DARK -> true
     }
+    val oneUi = settings.appTheme == AppTheme.ONEUI
     var colors = when {
         Build.VERSION.SDK_INT >= 31 && settings.dynamicColor ->
             if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+        oneUi -> oneUiColors(dark)
         else -> accentColors(settings.accent, dark)
+    }
+    if (oneUi) {
+        // Suprafețele One UI, peste culorile alese (inclusiv Material You).
+        val base = oneUiColors(dark)
+        colors = colors.copy(
+            background = base.background, surface = base.surface,
+            surfaceContainerLowest = base.surfaceContainerLowest, surfaceContainerLow = base.surfaceContainerLow,
+            surfaceContainer = base.surfaceContainer, surfaceContainerHigh = base.surfaceContainerHigh,
+            surfaceContainerHighest = base.surfaceContainerHighest,
+        )
     }
     if (dark && settings.pureBlack) {
         colors = colors.copy(background = Color.Black, surface = Color.Black, surfaceContainerLowest = Color.Black)
@@ -87,5 +147,18 @@ fun MusixTheme(content: @Composable () -> Unit) {
         activity?.enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = bars)
         onDispose {}
     }
-    MaterialTheme(colorScheme = colors, content = content)
+    val typography = if (oneUi) {
+        val t = MaterialTheme.typography
+        t.copy(
+            headlineSmall = t.headlineSmall.copy(fontWeight = FontWeight.Medium),
+            titleLarge = t.titleLarge.copy(fontWeight = FontWeight.Medium),
+            titleMedium = t.titleMedium.copy(fontWeight = FontWeight.Medium),
+        )
+    } else MaterialTheme.typography
+    MaterialTheme(
+        colorScheme = colors,
+        shapes = if (oneUi) OneUiShapes else MaterialTheme.shapes,
+        typography = typography,
+        content = content,
+    )
 }
