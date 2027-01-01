@@ -2,6 +2,8 @@
 
 package ro.adi.nota
 
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.Surface
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.draw.clip
