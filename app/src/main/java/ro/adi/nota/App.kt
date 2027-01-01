@@ -2,6 +2,12 @@
 
 package ro.adi.nota
 
+import androidx.compose.material3.Surface
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.fillMaxHeight
 import android.Manifest
 import android.content.Context
 import android.content.Intent
@@ -318,27 +324,38 @@ fun App() {
                         }
                     }
                 }
-                    NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainer) {
-                        NavigationBarItem(
-                            selected = tab == 0,
-                            onClick = {
-                                focusManager.clearFocus()
-                                listId = null; albumKey = null; artistName = null; searching = false; query = ""
-                                tab = 0
-                            },
-                            icon = { Icon(Icons.Rounded.Home, null) },
-                            label = { Text("Acasă") },
-                        )
-                        NavigationBarItem(
-                            selected = tab != 0,
-                            onClick = {
-                                focusManager.clearFocus()
-                                listId = null; albumKey = null; artistName = null; searching = false; query = ""
-                                if (tab == 0) tab = lastLibraryTab
-                            },
-                            icon = { Icon(Icons.Rounded.LibraryMusic, null) },
-                            label = { Text("Bibliotecă") },
-                        )
+                    Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
+                        Row(Modifier.navigationBarsPadding().height(52.dp).fillMaxWidth()) {
+                            listOf(
+                                Triple("Acasă", Icons.Rounded.Home, tab == 0),
+                                Triple("Bibliotecă", Icons.Rounded.LibraryMusic, tab != 0),
+                            ).forEachIndexed { n, (label, icon, selected) ->
+                                Column(
+                                    Modifier.weight(1f).fillMaxHeight().clickable {
+                                        focusManager.clearFocus()
+                                        listId = null; albumKey = null; artistName = null; searching = false; query = ""
+                                        tab = if (n == 0) 0 else if (tab == 0) lastLibraryTab else tab
+                                    },
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.Center,
+                                ) {
+                                    Box(
+                                        Modifier.size(width = 52.dp, height = 26.dp).clip(RoundedCornerShape(13.dp))
+                                            .background(if (selected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent),
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        Icon(
+                                            icon, null, Modifier.size(20.dp),
+                                            tint = if (selected) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                    }
+                                    Text(
+                                        label, style = MaterialTheme.typography.labelSmall,
+                                        color = if (selected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
             },
