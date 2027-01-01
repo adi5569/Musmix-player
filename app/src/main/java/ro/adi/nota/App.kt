@@ -248,6 +248,9 @@ fun App() {
     BackHandler(enabled = listId != null || albumKey != null || artistName != null || searching) { back() }
 
     CoverTheme(now.uri) {
+    androidx.compose.runtime.CompositionLocalProvider(
+        androidx.compose.material3.LocalContentColor provides MaterialTheme.colorScheme.onSurface,
+    ) {
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
         if (settings.ambient) {
             // Pagina deschisă își alege imaginea; pe paginile principale se folosește coperta piesei curente.
@@ -449,6 +452,7 @@ fun App() {
                 }
             }
         }
+    }
     }
     }
 
