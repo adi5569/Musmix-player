@@ -233,7 +233,7 @@ private fun AlbumGrid(albums: List<Album>, onAlbum: (Album) -> Unit) {
     LazyVerticalGrid(
         state = state,
         columns = GridCells.Adaptive(150.dp),
-        contentPadding = PaddingValues(start = 12.dp, top = 12.dp, end = 12.dp, bottom = 12.dp + LocalBottomInset.current),
+        contentPadding = PaddingValues(start = 12.dp, top = 12.dp, end = 28.dp, bottom = 12.dp + LocalBottomInset.current),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
         modifier = Modifier.fillMaxSize(),
@@ -249,6 +249,7 @@ private fun AlbumGrid(albums: List<Album>, onAlbum: (Album) -> Unit) {
                 Text(
                     album.title,
                     style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.padding(top = 8.dp),

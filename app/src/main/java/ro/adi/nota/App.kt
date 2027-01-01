@@ -488,7 +488,7 @@ private fun SearchField(query: String, onQuery: (String) -> Unit) {
     TextField(
         value = query,
         onValueChange = onQuery,
-        placeholder = { Text("Caută melodii, albume, artiști") },
+        placeholder = { Text("Caută melodii, albume, artiști", maxLines = 1, overflow = TextOverflow.Ellipsis) },
         singleLine = true,
         colors = TextFieldDefaults.colors(
             focusedContainerColor = Color.Transparent,

@@ -45,6 +45,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.Player
@@ -209,9 +211,9 @@ private fun RowScope.Titles(now: NowPlayingState) {
 
 /** Pictograma de redare/pauză, cu tranziție lină între cele două stări. */
 @Composable
-fun PlayPauseIcon(playing: Boolean, modifier: Modifier = Modifier) {
+fun PlayPauseIcon(playing: Boolean, modifier: Modifier = Modifier, tint: Color = LocalContentColor.current) {
     Crossfade(targetState = playing, animationSpec = tween(180), label = "play-pause") { isPlaying ->
-        Icon(if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, "Redare/pauză", modifier)
+        Icon(if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, "Redare/pauză", modifier, tint = tint)
     }
 }
 

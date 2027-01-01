@@ -791,7 +791,7 @@ private fun Controls(now: NowPlayingState, player: Player) {
                     .clip(RoundedCornerShape(30.dp)).background(MaterialTheme.colorScheme.primary)
                     .clickable { togglePlayback(player) },
                 contentAlignment = Alignment.Center,
-            ) { PlayPauseIcon(now.playing, Modifier.size(36.dp)) }
+            ) { PlayPauseIcon(now.playing, Modifier.size(36.dp), tint = MaterialTheme.colorScheme.onPrimary) }
             SquircleButton({ player.seekToNext() }, "Următoarea", Icons.Rounded.SkipNext)
         }
     }
