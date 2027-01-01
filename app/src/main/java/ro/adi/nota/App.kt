@@ -45,6 +45,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.LibraryMusic
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -95,6 +99,8 @@ fun App() {
     // Navigare
     val settings = remember { Settings.get(context) }
     var tab by rememberSaveable { mutableIntStateOf(settings.startTab.ordinal) }
+    var lastLibraryTab by rememberSaveable { mutableIntStateOf(1) }
+    if (tab != 0) lastLibraryTab = tab
     var showSettings by rememberSaveable { mutableStateOf(false) }
     var showStats by rememberSaveable { mutableStateOf(false) }
     var albumKey by rememberSaveable { mutableStateOf<String?>(null) }
@@ -294,6 +300,7 @@ fun App() {
                 )
             },
             bottomBar = {
+                Column {
                 AnimatedVisibility(
                     visible = controller != null && now.uri != null,
                     enter = slideInVertically(tween(300)) { it } + fadeIn(tween(300)),
@@ -306,6 +313,29 @@ fun App() {
                                 showPlayer = true
                             }
                         }
+                    }
+                }
+                    NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainer) {
+                        NavigationBarItem(
+                            selected = tab == 0,
+                            onClick = {
+                                focusManager.clearFocus()
+                                listId = null; albumKey = null; artistName = null; searching = false; query = ""
+                                tab = 0
+                            },
+                            icon = { Icon(Icons.Rounded.Home, null) },
+                            label = { Text("Acasă") },
+                        )
+                        NavigationBarItem(
+                            selected = tab != 0,
+                            onClick = {
+                                focusManager.clearFocus()
+                                listId = null; albumKey = null; artistName = null; searching = false; query = ""
+                                if (tab == 0) tab = lastLibraryTab
+                            },
+                            icon = { Icon(Icons.Rounded.LibraryMusic, null) },
+                            label = { Text("Bibliotecă") },
+                        )
                     }
                 }
             },

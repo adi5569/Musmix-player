@@ -125,7 +125,7 @@ fun LibraryTabs(
         }
         val sorted = remember(tracks, sort) { tracks.sortedFor(sort) }
         // Taburile, shuffle, taburile și sortarea într-o singură pastilă compactă, pe un rând.
-        Surface(
+        if (tab != 0) Surface(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp).animateContentSize(),
             shape = RoundedCornerShape(32.dp),
             color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.6f),
@@ -136,6 +136,7 @@ fun LibraryTabs(
                     Icon(Icons.Rounded.Shuffle, "Amestecă tot")
                 }
                 TABS.forEachIndexed { i, label ->
+                    if (i == 0) return@forEachIndexed
                     val selected = tab == i
                     val background by animateColorAsState(
                         if (selected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent,
