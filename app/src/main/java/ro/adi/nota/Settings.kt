@@ -42,7 +42,7 @@ enum class CrossfadeLength(val label: String, val ms: Long) {
 
 enum class LibrarySource(val label: String) { LOCAL("Local"), SERVER("Server"), COMBINED("Combinat") }
 
-enum class StartTab(val label: String) { ALBUMS("Albume"), ARTISTS("Artiști"), SONGS("Melodii"), LISTS("Liste") }
+enum class StartTab(val label: String) { HOME("Acasă"), ALBUMS("Albume"), ARTISTS("Artiști"), SONGS("Melodii"), LISTS("Liste") }
 
 /** Setările aplicației. O singură instanță, folosită și de ecran, și de serviciul de redare. */
 class Settings private constructor(context: Context) {
@@ -64,7 +64,7 @@ class Settings private constructor(context: Context) {
     var notificationButtons by choice("notificationButtons", NotificationButtons.MODES)
     var pauseOnUnplug by flag("pauseOnUnplug", true)
     var hideShort by flag("hideShort", false)
-    var startTab by choice("startTab", StartTab.ALBUMS)
+    var startTab by choice("startTab", StartTab.HOME)
     var crossfade by choice("crossfade", CrossfadeLength.OFF)
     var smartMix by flag("smartMix", true)
     var lyricsAuto by flag("lyricsAuto", true)

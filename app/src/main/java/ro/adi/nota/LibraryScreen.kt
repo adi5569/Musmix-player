@@ -32,6 +32,7 @@ import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
@@ -71,7 +72,7 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 
-private val TABS = listOf("Albume", "Artiști", "Melodii", "Liste")
+private val TABS = listOf("Acasă", "Albume", "Artiști", "Melodii", "Liste")
 const val FAVORITES_ID = -1L
 
 /** Acțiunile din meniul unei melodii. */
@@ -102,8 +103,26 @@ fun LibraryTabs(
     playlists: List<Playlist>,
     onList: (Long) -> Unit,
     onNewList: () -> Unit,
+    onSearch: () -> Unit,
+    searching: Boolean,
+    now: NowPlayingState,
+    player: androidx.media3.common.Player?,
+    onOpenPlayer: () -> Unit,
 ) {
     Column(Modifier.fillMaxSize()) {
+        // Bara de căutare pastilă, sub antet.
+        if (!searching) Row(
+            Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 4.dp).clip(RoundedCornerShape(28.dp))
+                .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.6f))
+                .clickable(onClick = onSearch).padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(Icons.Rounded.Search, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(
+                "Caută melodii, albume, artiști", Modifier.padding(start = 12.dp), maxLines = 1, overflow = TextOverflow.Ellipsis,
+                color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyLarge,
+            )
+        }
         val sorted = remember(tracks, sort) { tracks.sortedFor(sort) }
         // Taburile, shuffle, taburile și sortarea într-o singură pastilă compactă, pe un rând.
         Surface(
@@ -151,9 +170,10 @@ fun LibraryTabs(
             label = "tabs",
         ) { page ->
         when (page) {
-            0 -> AlbumGrid(albums, onAlbum)
-            1 -> ArtistList(artists, onArtist)
-            2 -> SongList(
+            0 -> HomeScreen(tracks, albums, now, player, onOpenPlayer, onPlay, onShuffle, onAlbum, actions)
+            1 -> AlbumGrid(albums, onAlbum, onPlay, onShuffle, actions)
+            2 -> ArtistList(artists, onArtist)
+            3 -> SongList(
                 sorted, currentUri, onPlay, actions,
                 letterOf = when (sort) {
                     SongSort.TITLE -> { t: Track -> t.title }
@@ -225,7 +245,13 @@ private fun Playlists(
 }
 
 @Composable
-private fun AlbumGrid(albums: List<Album>, onAlbum: (Album) -> Unit) {
+private fun AlbumGrid(
+    albums: List<Album>,
+    onAlbum: (Album) -> Unit,
+    onPlay: (List<Track>, Int) -> Unit,
+    onShuffle: (List<Track>) -> Unit,
+    actions: SongActions,
+) {
     val state = rememberLazyGridState()
     val scope = rememberCoroutineScope()
     val positions = remember(albums) { letterPositions(albums) { it.title } }
@@ -239,7 +265,11 @@ private fun AlbumGrid(albums: List<Album>, onAlbum: (Album) -> Unit) {
         modifier = Modifier.fillMaxSize(),
     ) {
         items(albums, key = { it.key }) { album ->
-            Column(Modifier.animateItem().clickable { onAlbum(album) }) {
+            QuickMenuBox(
+                { onAlbum(album) }, albumQuickActions(album, onPlay, onShuffle, actions),
+                Modifier.animateItem(),
+            ) {
+            Column {
                 Artwork(
                     album.tracks.first().uri,
                     Modifier.fillMaxWidth().aspectRatio(1f),
@@ -261,6 +291,7 @@ private fun AlbumGrid(albums: List<Album>, onAlbum: (Album) -> Unit) {
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
+            }
             }
         }
     }

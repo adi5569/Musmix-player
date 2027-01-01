@@ -84,7 +84,7 @@ fun SettingsScreen(settings: Settings, onClose: () -> Unit) {
                             settings.dynamicColor = it
                         }
                     }
-                    Toggle("Culori din copertă", "Pentru ecranul de redare și mini-player", settings.coverColors) {
+                    Toggle("Culori din copertă", "Aplicația ia culorile piesei care se redă", settings.coverColors) {
                         settings.coverColors = it
                     }
                 }

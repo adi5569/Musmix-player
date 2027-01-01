@@ -241,6 +241,7 @@ fun App() {
     }
     BackHandler(enabled = listId != null || albumKey != null || artistName != null || searching) { back() }
 
+    CoverTheme(now.uri) {
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
         if (settings.ambient) {
             // Pagina deschisă își alege imaginea; pe paginile principale se folosește coperta piesei curente.
@@ -272,9 +273,6 @@ fun App() {
                         }
                     },
                     actions = {
-                        if (detail == null && !searching) {
-                            IconButton(onClick = { searching = true }) { Icon(Icons.Rounded.Search, "Caută") }
-                        }
                         IconButton(
                             onClick = {
                                 focusManager.clearFocus()
@@ -364,6 +362,11 @@ fun App() {
                             playlists = userData.playlists,
                             onList = { listId = it },
                             onNewList = { creatingList = true },
+                            onSearch = { searching = true },
+                            searching = searching,
+                            now = now,
+                            player = controller,
+                            onOpenPlayer = { showPlayer = true },
                         )
                     }
                 }
@@ -416,6 +419,7 @@ fun App() {
                 }
             }
         }
+    }
     }
 
     addingTrack?.let { uri ->
