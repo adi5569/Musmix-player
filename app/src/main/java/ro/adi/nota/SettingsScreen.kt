@@ -93,8 +93,13 @@ fun SettingsScreen(settings: Settings, onClose: () -> Unit) {
                     Choice("Ecran de redare", PlayerStyle.entries, settings.playerStyle, { it.label }) {
                         settings.playerStyle = it
                     }
-                    Toggle("Animație de lavă", "Fundal în mișcare pe ecranul de redare, în culorile copertei", settings.lava) {
+                    Toggle("Animație de fundal", "Fundal în mișcare pe ecranul de redare, în culorile copertei", settings.lava) {
                         settings.lava = it
+                    }
+                    if (settings.lava) {
+                        Choice("Tip animație", PlayerAnimation.entries, settings.playerAnimation, { it.label }) {
+                            settings.playerAnimation = it
+                        }
                     }
                     Toggle("Culori ambientale", "Fundal de lavă în mișcare pe pagini, în culorile copertei sau avatarului", settings.ambient) {
                         settings.ambient = it

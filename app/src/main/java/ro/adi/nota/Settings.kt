@@ -32,6 +32,7 @@ enum class NotificationButtons(val label: String) {
     MODES("Amestecare și repetare"), FAVORITE("Favorită și închidere"), NONE("Niciunul")
 }
 
+enum class PlayerAnimation(val label: String) { WATER("Apă"), LAVA("Lavă") }
 enum class LyricsSize(val label: String, val sp: Int) { SMALL("Mici", 20), MEDIUM("Medii", 26), LARGE("Mari", 32) }
 
 enum class LyricsAlign(val label: String) { CENTER("Centrat"), START("Stânga") }
@@ -56,6 +57,7 @@ class Settings private constructor(context: Context) {
     var miniPlayer by choice("miniPlayer", MiniPlayerStyle.PILL)
     var playerStyle by choice("playerStyle", PlayerStyle.CLASSIC)
     var lava by flag("lava", true)
+    var playerAnimation by choice("playerAnimation", PlayerAnimation.WATER)
     var ambient by flag("ambient", true)
     var accent by choice("accent", Accent.ORANGE)
     var resumeQueue by flag("resumeQueue", true)

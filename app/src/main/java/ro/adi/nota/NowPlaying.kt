@@ -169,7 +169,12 @@ fun NowPlayingScreen(
 
     Surface(Modifier.fillMaxSize()) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
-        if (remember { Settings.get(context) }.lava) LavaBackground(now.playing)
+        remember { Settings.get(context) }.let { st ->
+            if (st.lava) when (st.playerAnimation) {
+                PlayerAnimation.WATER -> WaterBackground(now.playing)
+                PlayerAnimation.LAVA -> LavaBackground(now.playing)
+            }
+        }
         if (style == PlayerStyle.IMMERSIVE) {
             // Coperta estompată ocupă tot fundalul, sub o umbră care păstrează textul lizibil.
             Artwork(
