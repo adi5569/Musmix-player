@@ -18,6 +18,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.graphics.ColorUtils
 import kotlin.math.PI
@@ -55,7 +56,7 @@ fun WaterBackground(playing: Boolean, modifier: Modifier = Modifier) {
     val layers = remember(scheme.primary, scheme.tertiary, scheme.secondary, dark) {
         fun shade(c: Color, lightness: Float): Int {
             val hsl = FloatArray(3)
-            ColorUtils.colorToHSL(c.toArgbInt(), hsl)
+            ColorUtils.colorToHSL(c.toArgb(), hsl)
             hsl[1] = hsl[1].coerceIn(0.45f, 0.9f)
             hsl[2] = lightness
             return ColorUtils.HSLToColor(hsl)
@@ -121,4 +122,4 @@ fun WaterBackground(playing: Boolean, modifier: Modifier = Modifier) {
     )
 }
 
-private fun Color.toArgbInt(): Int = androidx.compose.ui.graphics.toArgb(this)
+
