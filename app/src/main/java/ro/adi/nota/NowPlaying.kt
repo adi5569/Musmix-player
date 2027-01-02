@@ -31,6 +31,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.material.icons.rounded.AutoMode
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DragHandle
 import androidx.compose.material.icons.rounded.Favorite
@@ -171,7 +172,7 @@ fun NowPlayingScreen(
         BoxWithConstraints(Modifier.fillMaxSize()) {
         remember { Settings.get(context) }.let { st ->
             if (st.lava) when (st.playerAnimation) {
-                PlayerAnimation.WATER -> WaterBackground(now.playing)
+                PlayerAnimation.WATER -> WaterBackground(now.playing, now.uri, { player.currentPosition })
                 PlayerAnimation.LAVA -> LavaBackground(now.playing)
             }
         }
@@ -723,6 +724,9 @@ private fun cycleRepeat(now: NowPlayingState, player: Player) {
 @Composable
 private fun ShuffleRepeatPill(now: NowPlayingState, player: Player, modifier: Modifier = Modifier) {
     val scheme = MaterialTheme.colorScheme
+    val context = LocalContext.current
+    val settings = remember { Settings.get(context) }
+    var autoplay by remember { mutableStateOf(settings.autoplay) }
     Row(
         modifier.clip(CircleShape).background(scheme.surfaceContainerHigh.copy(alpha = 0.7f)),
         verticalAlignment = Alignment.CenterVertically,
@@ -738,6 +742,22 @@ private fun ShuffleRepeatPill(now: NowPlayingState, player: Player, modifier: Mo
                 if (now.repeat == Player.REPEAT_MODE_ONE) Icons.Rounded.RepeatOne else Icons.Rounded.Repeat,
                 "Repetare",
                 tint = if (now.repeat != Player.REPEAT_MODE_OFF) scheme.primary else scheme.onSurfaceVariant,
+            )
+        }
+        IconToggleButton(
+            checked = autoplay,
+            onCheckedChange = {
+                autoplay = it
+                settings.autoplay = it
+                android.widget.Toast.makeText(
+                    context, if (it) "Autoplay: se adaugă piese similare la sfârșitul cozii" else "Autoplay oprit",
+                    android.widget.Toast.LENGTH_SHORT,
+                ).show()
+            },
+        ) {
+            Icon(
+                Icons.Rounded.AutoMode, "Autoplay",
+                tint = if (autoplay) scheme.primary else scheme.onSurfaceVariant,
             )
         }
     }

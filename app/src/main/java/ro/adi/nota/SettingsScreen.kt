@@ -93,6 +93,9 @@ fun SettingsScreen(settings: Settings, onClose: () -> Unit) {
                     Choice("Ecran de redare", PlayerStyle.entries, settings.playerStyle, { it.label }) {
                         settings.playerStyle = it
                     }
+                    Toggle("Autoplay", "Când coada se termină, se adaugă piese similare din bibliotecă", settings.autoplay) {
+                        settings.autoplay = it
+                    }
                     Toggle("Animație de fundal", "Fundal în mișcare pe ecranul de redare, în culorile copertei", settings.lava) {
                         settings.lava = it
                     }

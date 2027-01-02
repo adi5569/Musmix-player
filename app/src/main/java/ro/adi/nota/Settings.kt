@@ -57,6 +57,7 @@ class Settings private constructor(context: Context) {
     var miniPlayer by choice("miniPlayer", MiniPlayerStyle.PILL)
     var playerStyle by choice("playerStyle", PlayerStyle.CLASSIC)
     var lava by flag("lava", true)
+    var autoplay by flag("autoplay", false)
     var playerAnimation by choice("playerAnimation", PlayerAnimation.WATER)
     var ambient by flag("ambient", true)
     var accent by choice("accent", Accent.ORANGE)

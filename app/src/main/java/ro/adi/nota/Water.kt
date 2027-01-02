@@ -31,22 +31,44 @@ private class WaveLayer(val level: Float, val amp: Float, val length: Float, val
  * cu pete de lumină care plutesc la suprafață. Valurile cresc și merg mai repede când muzica redă.
  */
 @Composable
-fun WaterBackground(playing: Boolean, modifier: Modifier = Modifier) {
+fun WaterBackground(playing: Boolean, trackUri: String? = null, positionMs: () -> Long = { 0L }, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val animationsOff = remember {
         AndroidSettings.Global.getFloat(context.contentResolver, AndroidSettings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
     }
     val speed by animateFloatAsState(if (playing) 1f else 0.35f, label = "waterSpeed")
-    val energy by animateFloatAsState(if (playing) 1f else 0.55f, label = "waterEnergy")
+    val energyState by animateFloatAsState(if (playing) 1f else 0.55f, label = "waterEnergy")
     val currentSpeed by rememberUpdatedState(speed)
+    val isPlaying by rememberUpdatedState(playing)
+    val position by rememberUpdatedState(positionMs)
+    // Ritmul piesei (doar pentru piese locale); fără el apa se mișcă calm, fără să urmeze muzica.
+    val envelope by androidx.compose.runtime.produceState<Envelope?>(null, trackUri) {
+        value = null
+        value = trackUri?.let { runCatching { BeatEnvelope.get(context, it) }.getOrNull() }
+    }
+    val currentEnvelope by rememberUpdatedState(envelope)
     val time = remember { mutableFloatStateOf(5f) }
+    val bassLevel = remember { mutableFloatStateOf(0f) }
+    val kickLevel = remember { mutableFloatStateOf(0f) }
     LaunchedEffect(animationsOff) {
         if (animationsOff) return@LaunchedEffect
         var last = 0L
         while (true) {
             androidx.compose.runtime.withFrameNanos { now ->
-                if (last != 0L) time.floatValue += (now - last) / 1_000_000_000f * currentSpeed
+                val dt = if (last != 0L) (now - last) / 1_000_000_000f else 0f
                 last = now
+                val env = currentEnvelope
+                val pos = runCatching { position() }.getOrDefault(0L)
+                val bassTarget = if (isPlaying && env != null) env.at(pos, env.bass) else 0f
+                val kickTarget = if (isPlaying && env != null) env.at(pos, env.kick) else 0f
+                // Atac rapid, cădere mai lentă: apa „sare" la lovitură și se așază după.
+                val frames = (dt * 60f).coerceIn(0f, 4f)
+                val b = bassLevel.floatValue
+                bassLevel.floatValue = if (bassTarget > b) b + (bassTarget - b) * (1f - Math.pow(0.4, frames.toDouble()).toFloat())
+                else b + (bassTarget - b) * (1f - Math.pow(0.9, frames.toDouble()).toFloat())
+                val k = kickLevel.floatValue
+                kickLevel.floatValue = if (kickTarget > k) kickTarget else k * Math.pow(0.86, frames.toDouble()).toFloat()
+                time.floatValue += dt * currentSpeed * (1f + 1.6f * bassLevel.floatValue)
             }
         }
     }
@@ -75,6 +97,9 @@ fun WaterBackground(playing: Boolean, modifier: Modifier = Modifier) {
     Box(
         modifier.fillMaxSize().drawBehind {
             val t = time.floatValue
+            val bass = bassLevel.floatValue
+            val kick = kickLevel.floatValue
+            val energy = energyState
             val w = size.width
             val h = size.height
             // Lumină difuză care plutește sub suprafață.
@@ -84,7 +109,7 @@ fun WaterBackground(playing: Boolean, modifier: Modifier = Modifier) {
                 val r = w * (0.45f + 0.08f * sin(t * 0.3f + i))
                 drawCircle(
                     Brush.radialGradient(
-                        0f to glow.copy(alpha = 0.20f * energy),
+                        0f to glow.copy(alpha = (0.20f * energy + 0.30f * kick).coerceAtMost(0.6f)),
                         1f to glow.copy(alpha = 0f),
                         center = Offset(cx, cy), radius = r,
                     ),
@@ -94,15 +119,17 @@ fun WaterBackground(playing: Boolean, modifier: Modifier = Modifier) {
             val step = 14f
             for (layer in layers) {
                 val path = Path()
-                val base = h * layer.level
-                val amp = h * layer.amp * (0.6f + 0.7f * energy)
+                // Lovitura ridică apa; basul înalță valurile și le face mai ascuțite.
+                val base = h * layer.level - h * 0.045f * kick
+                val amp = h * layer.amp * (0.6f + 0.6f * energy + 1.5f * bass)
+                val sharp = 0.45f + 0.5f * bass
                 val k = (2f * PI.toFloat()) / (w * layer.length)
                 var x = 0f
                 path.moveTo(0f, h)
                 while (x <= w + step) {
                     val y = base +
                         amp * sin(x * k + t * layer.speed * 2.2f + layer.phase) +
-                        amp * 0.45f * sin(x * k * 2.3f - t * layer.speed * 1.6f + layer.phase * 1.7f)
+                        amp * sharp * sin(x * k * 2.3f - t * layer.speed * 1.6f + layer.phase * 1.7f)
                     path.lineTo(x, y)
                     x += step
                 }
@@ -112,7 +139,7 @@ fun WaterBackground(playing: Boolean, modifier: Modifier = Modifier) {
                 drawPath(
                     path,
                     Brush.verticalGradient(
-                        0f to c.copy(alpha = alphaBase),
+                        0f to c.copy(alpha = alphaBase * (1f + 0.5f * bass)),
                         1f to c.copy(alpha = alphaBase * 1.9f),
                         startY = base - amp, endY = h,
                     ),

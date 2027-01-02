@@ -210,6 +210,21 @@ fun App() {
         if (controller != null && waiting != null) play(waiting.first, waiting.second)
     }
 
+    // Autoplay: la apropierea de sfârșitul cozii se adaugă piese din bibliotecă.
+    val libraryNow by rememberUpdatedState(tracks)
+    androidx.compose.runtime.DisposableEffect(controller) {
+        val player = controller
+        val listener = object : androidx.media3.common.Player.Listener {
+            override fun onMediaItemTransition(mediaItem: androidx.media3.common.MediaItem?, reason: Int) {
+                if (!settings.autoplay) return
+                val added = Autoplay.topUp(libraryNow, player ?: return)
+                if (added > 0) Toast.makeText(context, "Autoplay: +$added piese", Toast.LENGTH_SHORT).show()
+            }
+        }
+        player?.addListener(listener)
+        onDispose { player?.removeListener(listener) }
+    }
+
     fun queue(track: Track, next: Boolean) {
         val player = liveController ?: return
         if (player.mediaItemCount == 0) {
